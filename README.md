@@ -25,6 +25,7 @@ composer dump-autoload
 - [Search & Replace](docs/features/search-replace.md): finds a term in the text of the content and replaces the selected matches through the scheduler.
 - [Secure Headers](docs/features/secure-headers.md): sets security headers (HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy) on every web response.
 - [Schema.org (JSON-LD)](docs/features/schema-org.md): renders one Schema.org JSON-LD `@graph` per page with `{{ juicebox::schema }}`.
+- [Shortlinks](docs/features/shortlinks.md): short links on `/s/{slug}` that redirect to a URL or an entry, with UTM parameters and a QR code.
 
 ## Development
 
@@ -55,4 +56,3 @@ composer serve   # builds the workbench and starts it on http://127.0.0.1:8000
 ```
 
 The control panel is at `/cp`. A seeded super user is available for local use: `dev@vitamin2.digital` / `password` (`workbench/users/`).
-
