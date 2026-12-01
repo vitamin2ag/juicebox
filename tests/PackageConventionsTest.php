@@ -119,12 +119,13 @@ it('documents every config key and the publish command of every feature with con
     }
 })->with('features with config');
 
-it('translates every feature with a lang folder into de, de_CH and fr with the same keys', function (string $feature): void {
+it('translates every feature with a lang folder into de, de_CH and fr with the same keys, except what Statamic ships', function (string $feature): void {
     $german = translationKeys(__DIR__."/../features/$feature/lang/de.json");
+    $missing = fn (string $locale): array => array_values(array_diff($german, translationKeys(__DIR__."/../vendor/statamic/cms/lang/$locale.json")));
 
     expect($german)->not->toBeEmpty()
-        ->and(translationKeys(__DIR__."/../features/$feature/lang/de_CH.json"))->toEqualCanonicalizing($german)
-        ->and(translationKeys(__DIR__."/../features/$feature/lang/fr.json"))->toEqualCanonicalizing($german);
+        ->and(translationKeys(__DIR__."/../features/$feature/lang/de_CH.json"))->toEqualCanonicalizing($missing('de_CH'))
+        ->and(translationKeys(__DIR__."/../features/$feature/lang/fr.json"))->toEqualCanonicalizing($missing('fr'));
 })->with('features with translations');
 
 it('translates only what Statamic does not ship in :dataset', function (string $feature, string $locale): void {
