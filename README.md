@@ -22,6 +22,7 @@ composer dump-autoload
 
 - [Dead Links](docs/features/dead-links.md): checks the links in the content every night and lists the broken ones in the control panel.
 - [Redirects](docs/features/redirects.md): redirects requests that would otherwise return a 404 to a new URL.
+- [Search & Replace](docs/features/search-replace.md): finds a term in the text of the content and replaces the selected matches through the scheduler.
 - [Secure Headers](docs/features/secure-headers.md): sets security headers (HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy) on every web response.
 - [Schema.org (JSON-LD)](docs/features/schema-org.md): renders one Schema.org JSON-LD `@graph` per page with `{{ juicebox::schema }}`.
 
