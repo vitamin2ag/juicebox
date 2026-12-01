@@ -1,6 +1,18 @@
 # Release Notes
 
-## [Unreleased](https://github.com/vitamin2ag/juicebox/compare/v0.6.0...HEAD)
+## [Unreleased](https://github.com/vitamin2ag/juicebox/compare/v0.6.1...HEAD)
+
+## [v0.6.1](https://github.com/vitamin2ag/juicebox/compare/v0.6.0...v0.6.1) - 2026-12-01
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+### What's Changed
+
+#### Maintenance
+
+* Fix the changelog update for real and add the v0.6.0 entry by @marcorieser in https://github.com/vitamin2ag/juicebox/pull/69
+* Fix CI: French translations and npm audit by @marcorieser in https://github.com/vitamin2ag/juicebox/pull/71
+
+**Full Changelog**: https://github.com/vitamin2ag/juicebox/compare/v0.6.0...v0.6.1
 
 ## [v0.6.0](https://github.com/vitamin2ag/juicebox/compare/v0.5.0...v0.6.0) - 2026-11-26
 
