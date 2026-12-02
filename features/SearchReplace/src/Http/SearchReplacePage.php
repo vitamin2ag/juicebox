@@ -35,8 +35,9 @@ use Vitamin2\Juicebox\Features\SearchReplace\Searching\Searcher;
  * from those across Bard formatting, which are to be edited by hand, and the latest batches with what the command did
  * with them and with their undo, and whether the user may undo them now. Only the user who made a batch, and super
  * users, get the items it wrote and skipped; everyone else gets the counts. Every item is looked up, so the page shows
- * its edit link and site; an item that no longer exists is titled as missing. The results are a closure, so the page
- * reloading only the batches while one is pending does not search again.
+ * its edit link and site; an item that no longer exists is titled as missing. The forms are those Statamic's fieldtypes
+ * open entries and terms with in a stack; global sets have none. The results are a closure, so the page reloading only
+ * the batches while one is pending does not search again.
  */
 class SearchReplacePage
 {
@@ -47,7 +48,7 @@ class SearchReplacePage
     ) {}
 
     /**
-     * @return array{search: string, matchCase: bool, searchUrl: string, replaceUrl: string, undoUrl: string, results: Closure(): (array{truncated: bool, items: array<int, array{type: string, title: string, editUrl: string|null, site: string|null, occurrences: array<int, array{id: string, field: string, before: string, match: string, after: string}>, split: array<int, array{field: string, before: string, match: string, after: string}>}>}|null), batches: array<int, array{id: string, createdAt: string, user: string|null, search: string, replacement: string, pending: bool, appliedAt: string|null, replaced: int|null, items: int|null, skippedCount: int|null, written: array<int, array{type: string, title: string, editUrl: string|null, site: string|null, replaced: int}>, skipped: array<int, array{type: string, title: string, editUrl: string|null, site: string|null, reason: string}>, undoable: bool, undo: array{requestedAt: string, user: string|null, pending: bool, undoneAt: string|null, restored: int|null, skippedCount: int|null, skipped: array<int, array{type: string, title: string, editUrl: string|null, site: string|null, reason: string}>}|null}>}
+     * @return array{search: string, matchCase: bool, searchUrl: string, replaceUrl: string, undoUrl: string, forms: array{entry: array{formComponent: string, formComponentProps: array<string, string>, formStackSize: string|null}, term: array{formComponent: string, formComponentProps: array<string, string>, formStackSize: string|null}}, results: Closure(): (array{truncated: bool, items: array<int, array{type: string, title: string, editUrl: string|null, site: string|null, occurrences: array<int, array{id: string, field: string, before: string, match: string, after: string}>, split: array<int, array{field: string, before: string, match: string, after: string}>}>}|null), batches: array<int, array{id: string, createdAt: string, user: string|null, search: string, replacement: string, pending: bool, appliedAt: string|null, replaced: int|null, items: int|null, skippedCount: int|null, written: array<int, array{type: string, title: string, editUrl: string|null, site: string|null, replaced: int}>, skipped: array<int, array{type: string, title: string, editUrl: string|null, site: string|null, reason: string}>, undoable: bool, undo: array{requestedAt: string, user: string|null, pending: bool, undoneAt: string|null, restored: int|null, skippedCount: int|null, skipped: array<int, array{type: string, title: string, editUrl: string|null, site: string|null, reason: string}>}|null}>}
      */
     public function toArray(Request $request): array
     {
@@ -60,6 +61,10 @@ class SearchReplacePage
             'searchUrl' => route('statamic.cp.utilities.search-replace'),
             'replaceUrl' => route('statamic.cp.utilities.search-replace.replace'),
             'undoUrl' => route('statamic.cp.utilities.search-replace.undo'),
+            'forms' => [
+                'entry' => new EntryForm()->toArray(),
+                'term' => new TermForm()->toArray(),
+            ],
             'results' => fn (): ?array => $search === '' ? null : $this->results($search, $matchCase),
             'batches' => $this->batches
                 ->latest(10)

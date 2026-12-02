@@ -50,6 +50,24 @@ it('lists the matches of a search with their context and the replacement', funct
         ->assertNoJavaScriptErrors();
 });
 
+it('edits a term of the matches in a stack, keeps the replacement and searches again once it is saved', function (): void {
+    SearchReplaceFixtures::term('news', ['de' => ['title' => 'News', 'description' => 'Neues vom Team.']]);
+
+    visit(SearchReplaceFixtures::cpUrl('utilities.search-replace', ['search' => 'Team']))
+        ->fill('replacement', 'Praxis')
+        ->assertCount('del:has-text("Team")', 3)
+        ->click('a:has-text("News")')
+        ->assertPathIs('/cp/utilities/search-replace')
+        ->assertValue('title', 'News')
+        ->clear('title')
+        ->type('title', 'News vom Team')
+        ->click('Save')
+        ->wait(1)
+        ->assertPathIs('/cp/utilities/search-replace')
+        ->assertValue('replacement', 'Praxis')
+        ->assertCount('del:has-text("Team")', 4);
+});
+
 it('saves the selected matches as a batch and lists it as pending', function (): void {
     visit(SearchReplaceFixtures::cpUrl('utilities.search-replace', ['search' => 'Team']))
         ->fill('replacement', 'Praxis')

@@ -9,7 +9,9 @@ use Inertia\Testing\AssertableInertia;
 use Statamic\Auth\File\User;
 use Statamic\Facades\Site;
 use Vitamin2\Juicebox\Features\SearchReplace\Data\Occurrence;
+use Vitamin2\Juicebox\Features\SearchReplace\Http\EntryForm;
 use Vitamin2\Juicebox\Features\SearchReplace\Http\SearchReplacePage;
+use Vitamin2\Juicebox\Features\SearchReplace\Http\TermForm;
 use Vitamin2\Juicebox\Features\SearchReplace\Replacing\Batch;
 use Vitamin2\Juicebox\Features\SearchReplace\Replacing\BatchRepository;
 use Vitamin2\Juicebox\Features\SearchReplace\Replacing\Patch;
@@ -24,7 +26,7 @@ use Vitamin2\Juicebox\Features\SearchReplace\Searching\TextFields;
 use Vitamin2\Juicebox\Features\SearchReplace\ServiceProvider;
 use Vitamin2\Juicebox\Features\SearchReplace\Tests\__Fixtures__\SearchReplaceFixtures;
 
-covers(SearchReplacePage::class, ServiceProvider::class);
+covers(SearchReplacePage::class, EntryForm::class, TermForm::class, ServiceProvider::class);
 
 /*
  * The switch is read while the app boots, so these tests turn it on in beforeAll(), as a project does.
@@ -198,6 +200,15 @@ it('opens the utility without a search', function (): void {
             ->where('searchUrl', SearchReplaceFixtures::cpUrl('utilities.search-replace'))
             ->where('replaceUrl', SearchReplaceFixtures::cpUrl('utilities.search-replace.replace'))
             ->where('undoUrl', SearchReplaceFixtures::cpUrl('utilities.search-replace.undo'))
+            ->where('forms.entry.formComponent', 'entry-publish-form')
+            ->where('forms.entry.formComponentProps.initialValues', 'values')
+            ->where('forms.entry.formStackSize', null)
+            ->has('forms.entry', 3)
+            ->where('forms.term.formComponent', 'term-publish-form')
+            ->where('forms.term.formComponentProps.initialValues', 'values')
+            ->where('forms.term.formStackSize', null)
+            ->has('forms.term', 3)
+            ->has('forms', 2)
             ->where('results', null)
             ->where('batches', []));
 });
