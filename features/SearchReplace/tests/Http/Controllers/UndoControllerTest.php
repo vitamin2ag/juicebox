@@ -57,11 +57,11 @@ function searchReplaceUndoableBatch(?string $user = 'editor-1'): Batch
 }
 
 /**
- * Saves a control panel user with this id who may use the utility, or a super user.
+ * Saves a control panel user with this id who may use Search & Replace, or a super user.
  */
 function searchReplaceUndoUser(string $id, bool $super = false): User
 {
-    $user = SearchReplaceFixtures::userWith('access search_replace utility');
+    $user = SearchReplaceFixtures::userWith('use search replace');
     $user->id($id);
 
     if ($super) {
@@ -81,7 +81,7 @@ function searchReplaceUndoPost(User $user, array $data = ['batch' => '9d3c1f2a-0
 {
     return test()
         ->actingAs($user)
-        ->post(SearchReplaceFixtures::cpUrl('utilities.search-replace.undo'), $data);
+        ->post(SearchReplaceFixtures::cpUrl('search-replace.undo'), $data);
 }
 
 function searchReplaceUndoSaved(): ?Batch
@@ -89,11 +89,11 @@ function searchReplaceUndoSaved(): ?Batch
     return resolve(BatchRepository::class)->find(searchReplaceUndoBatchId());
 }
 
-it('asks for the undo of a batch :dataset and goes back to the utility', function (User $user, string $id): void {
+it('asks for the undo of a batch :dataset and goes back to the page', function (User $user, string $id): void {
     resolve(BatchRepository::class)->save(searchReplaceUndoableBatch());
 
     searchReplaceUndoPost($user)
-        ->assertRedirect(SearchReplaceFixtures::cpUrl('utilities.search-replace'))
+        ->assertRedirect(SearchReplaceFixtures::cpUrl('search-replace.index'))
         ->assertSessionHasNoErrors()
         ->assertSessionHas('success', 'The batch will be undone at the next scheduled run.');
 
@@ -162,14 +162,14 @@ it('rejects :dataset', function (array $data, string $message): void {
     'a list as batch' => [['batch' => [searchReplaceUndoBatchId()]], 'Must be a string.'],
 ]);
 
-it('forbids the undo without the access search_replace utility permission', function (): void {
+it('forbids the undo without the use search replace permission', function (): void {
     resolve(BatchRepository::class)->save(searchReplaceUndoableBatch());
     $user = SearchReplaceFixtures::userWith('access de site');
     $user->id('editor-1');
     $user->save();
 
     $this->actingAs($user)
-        ->postJson(SearchReplaceFixtures::cpUrl('utilities.search-replace.undo'), ['batch' => searchReplaceUndoBatchId()])
+        ->postJson(SearchReplaceFixtures::cpUrl('search-replace.undo'), ['batch' => searchReplaceUndoBatchId()])
         ->assertForbidden();
 
     expect(searchReplaceUndoSaved())->toEqual(searchReplaceUndoableBatch());

@@ -7,12 +7,16 @@ namespace Vitamin2\Juicebox\Features\SearchReplace\Tests\__Fixtures__;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Collection as Items;
 use Illuminate\Support\Facades\File;
 use Statamic\Auth\File\User;
+use Statamic\CP\Navigation\Nav as Navigation;
+use Statamic\CP\Navigation\NavItem;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as Collections;
+use Statamic\Facades\CP\Nav as CpNav;
 use Statamic\Facades\Entry as Entries;
 use Statamic\Facades\Fieldset;
 use Statamic\Facades\GlobalVariables;
@@ -29,6 +33,7 @@ use Statamic\Testing\Concerns\FakesRoles;
 use Vitamin2\Juicebox\Features\SearchReplace\Replacing\Batch;
 use Vitamin2\Juicebox\Features\SearchReplace\Replacing\Patch;
 use Vitamin2\Juicebox\Features\SearchReplace\Searching\Searcher;
+use Vitamin2\Juicebox\Features\SearchReplace\ServiceProvider;
 
 class SearchReplaceFixtures
 {
@@ -230,7 +235,7 @@ class SearchReplaceFixtures
 
         $data = $content?->data();
 
-        return $data instanceof \Illuminate\Support\Collection ? $data->all() : [];
+        return $data instanceof Items ? $data->all() : [];
     }
 
     /**
@@ -267,6 +272,24 @@ class SearchReplaceFixtures
         return collect(resolve(Schedule::class)->events())
             ->filter(fn (Event $event): bool => str_ends_with($event->command ?? '', 'statamic:juicebox:search-replace:apply'))
             ->map(fn (Event $event): array => [$event->expression, $event->withoutOverlapping])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The test case replaces the navigation with an empty mock, so the provider extends a real one here.
+     *
+     * @return array<int, array{mixed, mixed, mixed, mixed}>
+     */
+    public static function navigation(): array
+    {
+        CpNav::swap(new Navigation);
+        new ServiceProvider(app())->boot();
+
+        return CpNav::build()
+            ->flatMap(fn (mixed $section): Items => Items::wrap(data_get($section, 'items')))
+            ->whereInstanceOf(NavItem::class)
+            ->map(fn (NavItem $item): array => [$item->section(), $item->display(), $item->url(), $item->icon()])
             ->values()
             ->all();
     }

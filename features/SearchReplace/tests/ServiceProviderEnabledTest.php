@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Collection;
 use Illuminate\Support\ServiceProvider as LaravelServiceProvider;
-use Inertia\Testing\AssertableInertia;
+use Statamic\Facades\Permission;
 use Statamic\Statamic;
 use Vitamin2\Juicebox\Features\SearchReplace\ServiceProvider;
 use Vitamin2\Juicebox\Features\SearchReplace\Tests\__Fixtures__\SearchReplaceFixtures;
@@ -34,16 +34,31 @@ it('applies the pending batches at the time schedule sets', function (): void {
     expect(SearchReplaceFixtures::scheduledApplies())->toBe([['*/5 * * * *', false]]);
 });
 
-it('lists the Search & Replace utility in the control panel', function (): void {
-    $this->actingAs(SearchReplaceFixtures::superUser())
-        ->get(SearchReplaceFixtures::cpUrl('utilities.index'))
-        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('utilities', fn (Collection $utilities): bool => $utilities->firstWhere('title', 'Search & Replace') === [
-                'title' => 'Search & Replace',
-                'description' => 'Finds a term in the text of entries, terms and globals and replaces the selected matches.',
-                'icon' => Statamic::svg('icons/replace'),
-                'url' => SearchReplaceFixtures::cpUrl('utilities.search-replace'),
-            ]));
+it('registers the permission in a Search & Replace group', function (): void {
+    expect(Collection::wrap(Permission::boot()->tree())->firstWhere('handle', 'search_replace'))->toBe([
+        'handle' => 'search_replace',
+        'label' => 'Search & Replace',
+        'permissions' => [[
+            'value' => 'use search replace',
+            'label' => 'Use Search & Replace',
+            'description' => null,
+            'group' => 'search_replace',
+            'hidden_by' => [],
+            'children' => [],
+        ]],
+    ]);
+});
+
+it('lists Search & Replace under Tools for a user who can use search replace', function (): void {
+    $this->actingAs(SearchReplaceFixtures::userWith('use search replace'));
+
+    expect(SearchReplaceFixtures::navigation())->toContain(['Tools', 'Search & Replace', SearchReplaceFixtures::cpUrl('search-replace.index'), 'replace']);
+});
+
+it('leaves Search & Replace out of the navigation for a user who cannot use search replace', function (): void {
+    $this->actingAs(SearchReplaceFixtures::userWith());
+
+    expect(array_column(SearchReplaceFixtures::navigation(), 1))->not->toContain('Search & Replace');
 });
 
 it('schedules nothing when schedule is :dataset', function (mixed $schedule): void {

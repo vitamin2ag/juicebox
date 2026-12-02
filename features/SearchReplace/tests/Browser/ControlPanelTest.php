@@ -38,7 +38,7 @@ beforeEach(function (): void {
 });
 
 it('lists the matches of a search with their context and the replacement', function (): void {
-    visit(SearchReplaceFixtures::cpUrl('utilities.search-replace'))
+    visit(SearchReplaceFixtures::cpUrl('search-replace.index'))
         ->fill('search', 'Team')
         ->fill('replacement', 'Praxis')
         ->keys('search', 'Enter')
@@ -53,23 +53,23 @@ it('lists the matches of a search with their context and the replacement', funct
 it('edits a term of the matches in a stack, keeps the replacement and searches again once it is saved', function (): void {
     SearchReplaceFixtures::term('news', ['de' => ['title' => 'News', 'description' => 'Neues vom Team.']]);
 
-    visit(SearchReplaceFixtures::cpUrl('utilities.search-replace', ['search' => 'Team']))
+    visit(SearchReplaceFixtures::cpUrl('search-replace.index', ['search' => 'Team']))
         ->fill('replacement', 'Praxis')
         ->assertCount('del:has-text("Team")', 3)
         ->click('a:has-text("News")')
-        ->assertPathIs('/cp/utilities/search-replace')
+        ->assertPathIs('/cp/search-replace')
         ->assertValue('title', 'News')
         ->clear('title')
         ->type('title', 'News vom Team')
         ->click('Save')
         ->wait(1)
-        ->assertPathIs('/cp/utilities/search-replace')
+        ->assertPathIs('/cp/search-replace')
         ->assertValue('replacement', 'Praxis')
         ->assertCount('del:has-text("Team")', 4);
 });
 
 it('saves the selected matches as a batch and lists it as pending', function (): void {
-    visit(SearchReplaceFixtures::cpUrl('utilities.search-replace', ['search' => 'Team']))
+    visit(SearchReplaceFixtures::cpUrl('search-replace.index', ['search' => 'Team']))
         ->fill('replacement', 'Praxis')
         ->click('Lead')
         ->press('Replace selected')
@@ -90,7 +90,7 @@ it('lists a match across Bard formatting without a checkbox, to be edited by han
         ['type' => 'text', 'text' => ' für Sie'],
     ]]]]);
 
-    visit(SearchReplaceFixtures::cpUrl('utilities.search-replace', ['search' => 'starkes Team']))
+    visit(SearchReplaceFixtures::cpUrl('search-replace.index', ['search' => 'starkes Team']))
         ->assertSee('Matches across formatting, such as a bold word or a link, cannot be replaced here.')
         ->assertSee('Ein starkes Team für Sie')
         ->assertCount('mark:has-text("starkes Team")', 1)
@@ -98,7 +98,7 @@ it('lists a match across Bard formatting without a checkbox, to be edited by han
         ->assertPresent('a[href$="/cp/collections/pages/entries/kontakt"]:has-text("Edit by hand")')
         ->assertNoJavaScriptErrors();
 
-    visit(SearchReplaceFixtures::cpUrl('utilities.search-replace', ['search' => 'Team']))
+    visit(SearchReplaceFixtures::cpUrl('search-replace.index', ['search' => 'Team']))
         ->fill('replacement', 'Praxis')
         ->assertSee('Ein starkes TeamPraxis für Sie')
         ->assertCount('[role="checkbox"]', 4)
@@ -107,7 +107,7 @@ it('lists a match across Bard formatting without a checkbox, to be edited by han
 });
 
 it('says that no text field contains the search term', function (): void {
-    visit(SearchReplaceFixtures::cpUrl('utilities.search-replace', ['search' => 'Praxis']))
+    visit(SearchReplaceFixtures::cpUrl('search-replace.index', ['search' => 'Praxis']))
         ->assertSee('No text field contains the search term.')
         ->assertNoJavaScriptErrors();
 });
@@ -127,7 +127,7 @@ it('lists an applied batch with the items the command skipped', function (): voi
         ]),
     ));
 
-    visit(SearchReplaceFixtures::cpUrl('utilities.search-replace'))
+    visit(SearchReplaceFixtures::cpUrl('search-replace.index'))
         ->assertSee('Applied')
         ->click('td button:has-text("Details")')
         ->assertSee('Changed since the search')
@@ -155,7 +155,7 @@ it('undoes an applied batch at the next run and lists the item changed since', f
     $kontakt->set('lead', 'Schreib uns.');
     $kontakt->save();
 
-    $page = visit(SearchReplaceFixtures::cpUrl('utilities.search-replace'))
+    $page = visit(SearchReplaceFixtures::cpUrl('search-replace.index'))
         ->assertSee('Applied')
         ->click('td button:has-text("Undo")')
         ->click('[role="dialog"] button:has-text("Undo")')
@@ -180,7 +180,7 @@ it('undoes an applied batch at the next run and lists the item changed since', f
 it('shows the items an applied batch changed to the user who made it, and only its counts to another user', function (): void {
     SearchReplaceFixtures::entry('kontakt', ['title' => 'Kontakt', 'lead' => 'Schreib uns.']);
     SearchReplaceFixtures::entry('impressum', ['title' => 'Impressum Praxis']);
-    $author = SearchReplaceFixtures::userWith('access search_replace utility');
+    $author = SearchReplaceFixtures::userWith('use search replace');
     $author->id('marko');
     $author->save();
     resolve(BatchRepository::class)->save(new Batch(
@@ -205,7 +205,7 @@ it('shows the items an applied batch changed to the user who made it, and only i
     ));
     $this->actingAs($author);
 
-    visit(SearchReplaceFixtures::cpUrl('utilities.search-replace'))
+    visit(SearchReplaceFixtures::cpUrl('search-replace.index'))
         ->assertSee('Replaced3')
         ->assertSee('Skipped1')
         ->assertDontSee('Unser Team')
@@ -218,13 +218,13 @@ it('shows the items an applied batch changed to the user who made it, and only i
         ->assertSee('Changed since the search')
         ->assertNoJavaScriptErrors();
 
-    $other = SearchReplaceFixtures::userWith('access search_replace utility');
+    $other = SearchReplaceFixtures::userWith('use search replace');
     $other->id('editor-2');
     $other->email('editor-2@example.com');
     $other->save();
     $this->actingAs($other);
 
-    visit(SearchReplaceFixtures::cpUrl('utilities.search-replace'))
+    visit(SearchReplaceFixtures::cpUrl('search-replace.index'))
         ->assertSee('Replaced3')
         ->assertSee('Skipped1')
         ->assertNotPresent('td button:has-text("Details")')

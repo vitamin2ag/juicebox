@@ -62,12 +62,12 @@ it('schedules nothing while the feature is disabled', function (): void {
     expect(SearchReplaceFixtures::scheduledApplies())->toBeEmpty();
 });
 
-it('leaves the Search & Replace utility and its route out of the control panel while the feature is disabled', function (string $route): void {
+it('leaves the Search & Replace page and its routes out of the control panel while the feature is disabled', function (string $route): void {
     expect(Route::has($route))->toBeFalse();
 })->with([
-    'page' => 'statamic.cp.utilities.search-replace',
-    'replacement' => 'statamic.cp.utilities.search-replace.replace',
-    'undo' => 'statamic.cp.utilities.search-replace.undo',
+    'page' => 'statamic.cp.search-replace.index',
+    'replacement' => 'statamic.cp.search-replace.replace',
+    'undo' => 'statamic.cp.search-replace.undo',
 ]);
 
 /*

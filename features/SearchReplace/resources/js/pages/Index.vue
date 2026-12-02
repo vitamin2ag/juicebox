@@ -213,7 +213,7 @@ watch(
 </script>
 
 <template>
-    <Head :title="[__('Search & Replace'), __('Utilities')]" />
+    <Head :title="__('Search & Replace')" />
 
     <div class="max-w-page mx-auto space-y-6">
         <Header :title="__('Search & Replace')" icon="replace" />

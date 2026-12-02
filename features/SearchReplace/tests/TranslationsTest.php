@@ -54,7 +54,7 @@ it('chooses the plural forms of the undo summary in :dataset', function (string 
     'French many' => ['fr', 2, '2 lots annulés, 2 éléments restaurés'],
 ])->coversNothing();
 
-it('translates the utility and its messages into :dataset', function (string $locale, array $expected): void {
+it('translates the page and its messages into :dataset', function (string $locale, array $expected): void {
     app()->setLocale($locale);
 
     expect(array_map(fn (string $key): mixed => __($key), array_keys($expected)))->toBe(array_values($expected));

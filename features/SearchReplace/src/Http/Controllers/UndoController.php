@@ -24,6 +24,8 @@ class UndoController extends CpController
 {
     public function __invoke(Request $request, #[CurrentUser] User $user, BatchRepository $batches): RedirectResponse
     {
+        $this->authorize('use search replace');
+
         $request->validate([
             'batch' => ['required', 'string'],
         ]);
@@ -41,7 +43,7 @@ class UndoController extends CpController
         $id = $user->getAuthIdentifier();
         $batches->save($batch->withUndo(new Undo(is_string($id) ? $id : null, CarbonImmutable::now())));
 
-        return to_route('statamic.cp.utilities.search-replace')
+        return to_route('statamic.cp.search-replace.index')
             ->with('success', __('The batch will be undone at the next scheduled run.'));
     }
 }

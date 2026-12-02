@@ -59,7 +59,7 @@ function searchReplacePost(array $data, ?User $user = null): TestResponse
 {
     return test()
         ->actingAs($user ?? SearchReplaceFixtures::superUser())
-        ->post(SearchReplaceFixtures::cpUrl('utilities.search-replace.replace'), $data);
+        ->post(SearchReplaceFixtures::cpUrl('search-replace.replace'), $data);
 }
 
 /**
@@ -92,13 +92,13 @@ function searchReplaceValidRequest(): array
     return ['search' => 'Team', 'replacement' => 'Praxis', 'match_case' => false, 'occurrences' => searchReplaceSelectable('team')];
 }
 
-it('saves the selected matches as a pending batch and goes back to the utility', function (): void {
+it('saves the selected matches as a pending batch and goes back to the page', function (): void {
     SearchReplaceFixtures::entry('ueber-uns', ['title' => 'Unser Team', 'lead' => 'Das Team im Team']);
     [$title, , $lead] = searchReplaceSelectable('team');
     $user = SearchReplaceFixtures::superUser();
 
     searchReplacePost(['search' => 'team', 'replacement' => 'Praxis', 'match_case' => false, 'occurrences' => [$title, $lead]], $user)
-        ->assertRedirect(SearchReplaceFixtures::cpUrl('utilities.search-replace'))
+        ->assertRedirect(SearchReplaceFixtures::cpUrl('search-replace.index'))
         ->assertSessionHas('success', '2 matches will be replaced at the next scheduled run.');
 
     $batch = searchReplaceSavedBatch();
@@ -148,7 +148,7 @@ it('searches again with match case', function (): void {
 it('leaves out the matches in items the user may not edit', function (): void {
     SearchReplaceFixtures::entry('ueber-uns', ['title' => 'Team']);
     SearchReplaceFixtures::entry('news-1', ['title' => 'Team'], collection: 'news');
-    $user = SearchReplaceFixtures::userWith('access search_replace utility', 'access de site', 'edit pages entries');
+    $user = SearchReplaceFixtures::userWith('use search replace', 'access de site', 'edit pages entries');
 
     searchReplacePost(['search' => 'team', 'replacement' => 'Praxis', 'occurrences' => searchReplaceSelectable('team')], $user)
         ->assertSessionHas('success', '1 match will be replaced at the next scheduled run.');
@@ -217,12 +217,12 @@ it('rejects a search that is not valid UTF-8', function (): void {
     expect(Storage::disk('local')->allFiles())->toBeEmpty();
 });
 
-it('forbids replacing without the access search_replace utility permission', function (): void {
+it('forbids replacing without the use search replace permission', function (): void {
     SearchReplaceFixtures::entry('ueber-uns', ['title' => 'Unser Team']);
     $selected = searchReplaceSelectable('team');
 
     $this->actingAs(SearchReplaceFixtures::userWith('access de site', 'edit pages entries'))
-        ->postJson(SearchReplaceFixtures::cpUrl('utilities.search-replace.replace'), [
+        ->postJson(SearchReplaceFixtures::cpUrl('search-replace.replace'), [
             'search' => 'team',
             'replacement' => 'Praxis',
             'occurrences' => $selected,

@@ -31,7 +31,7 @@ use Vitamin2\Juicebox\Features\SearchReplace\Replacing\WrittenItem;
 use Vitamin2\Juicebox\Features\SearchReplace\Searching\Searcher;
 
 /**
- * The props of the Search & Replace utility: the matches of the search in the query, by item, those to select apart
+ * The props of the Search & Replace page: the matches of the search in the query, by item, those to select apart
  * from those across Bard formatting, which are to be edited by hand, and the latest batches with what the command did
  * with them and with their undo, and whether the user may undo them now. Only the user who made a batch, and super
  * users, get the items it wrote and skipped; everyone else gets the counts. Every item is looked up, so the page shows
@@ -58,9 +58,9 @@ class SearchReplacePage
         return [
             'search' => $search,
             'matchCase' => $matchCase,
-            'searchUrl' => route('statamic.cp.utilities.search-replace'),
-            'replaceUrl' => route('statamic.cp.utilities.search-replace.replace'),
-            'undoUrl' => route('statamic.cp.utilities.search-replace.undo'),
+            'searchUrl' => route('statamic.cp.search-replace.index'),
+            'replaceUrl' => route('statamic.cp.search-replace.replace'),
+            'undoUrl' => route('statamic.cp.search-replace.undo'),
             'forms' => [
                 'entry' => new EntryForm()->toArray(),
                 'term' => new TermForm()->toArray(),
