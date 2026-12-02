@@ -15,6 +15,9 @@ env:
   # The workbench database is an empty in-memory SQLite without a jobs table, so Statamic's
   # queued listeners (e.g. the search index update on saving an entry) run right away.
   - QUEUE_CONNECTION=sync
+  # AI Content exists only while OpenAI has a key; this placeholder lets the workbench build and show it. Replace it
+  # with a real key (locally, do not commit it) to let the feature generate content.
+  - OPENAI_API_KEY=sk-workbench-placeholder
 
 workbench:
   start: '/'
@@ -33,6 +36,7 @@ workbench:
     - statamic-cp
     - redirects
     - schema-org
+    - ai-content
   sync:
     - from: storage
       to: workbench/storage

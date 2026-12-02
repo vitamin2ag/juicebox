@@ -51,6 +51,9 @@ class Site
     /** @return string */
     public function absoluteUrl() {}
 
+    /** @return string */
+    public function lang() {}
+
     /**
      * @param  string  $url
      * @return string
@@ -64,10 +67,27 @@ namespace Statamic\Facades;
  * @method static \Statamic\Sites\Site current()
  * @method static \Statamic\Sites\Site selected()
  * @method static \Statamic\Sites\Site default()
+ * @method static \Statamic\Sites\Site|null get(string $handle)
  * @method static \Statamic\Sites\Site|null findByUrl(string $url)
  * @method static \Illuminate\Support\Collection<string, \Statamic\Sites\Site> all()
+ * @method static \Illuminate\Support\Collection<string, \Statamic\Sites\Site> authorized()
  */
 class Site {}
+
+/**
+ * @method static \Statamic\CP\Utilities\Utility register(string $handle)
+ */
+class Utility {}
+
+/**
+ * @method static \Statamic\Assets\AssetContainer make(?string $handle = null)
+ */
+class AssetContainer {}
+
+/**
+ * @method static \Statamic\Fields\Blueprint make(?string $handle = null)
+ */
+class Blueprint {}
 
 /**
  * @method static \Statamic\Entries\Entry|null find($id)
@@ -76,6 +96,41 @@ class Site {}
 class Entry {}
 
 
+
+namespace Statamic\CP\Utilities;
+
+class Utility
+{
+    /**
+     * @param  array{0: class-string, 1: string}  $action
+     * @return static
+     */
+    public function action($action) {}
+
+    /**
+     * @param  string  $title
+     * @return static
+     */
+    public function title($title) {}
+
+    /**
+     * @param  string  $icon
+     * @return static
+     */
+    public function icon($icon) {}
+
+    /**
+     * @param  string  $description
+     * @return static
+     */
+    public function description($description) {}
+
+    /**
+     * @param  \Closure(\Illuminate\Routing\Router): void  $routes
+     * @return static
+     */
+    public function routes($routes) {}
+}
 
 namespace Statamic\Entries;
 
@@ -107,6 +162,47 @@ class Entry
 
     /** @return \Statamic\Structures\Page|null */
     public function page() {}
+}
+
+namespace Statamic\Assets;
+
+class Asset
+{
+    /** @return bool */
+    public function save() {}
+
+    /**
+     * @param  string|null  $path
+     * @return string
+     */
+    public function path($path = null) {}
+
+    /**
+     * @param  AssetContainer|string|null  $container
+     * @return AssetContainer
+     */
+    public function container($container = null) {}
+}
+
+class AssetContainer
+{
+    /** @return string */
+    public function diskHandle() {}
+
+    /**
+     * @param  string|null  $disk
+     * @return static
+     */
+    public function disk($disk = null) {}
+
+    /** @return bool */
+    public function save() {}
+
+    /**
+     * @param  string  $path
+     * @return Asset
+     */
+    public function makeAsset($path) {}
 }
 
 namespace Statamic\Stache\Stores;
@@ -201,6 +297,50 @@ class Fields
 
     /** @return \Illuminate\Support\Collection<string, mixed> */
     public function values() {}
+
+    /** @return \Illuminate\Support\Collection<string, Field> */
+    public function all() {}
+}
+
+class Blueprint
+{
+    /**
+     * @param  string  $namespace
+     * @return static
+     */
+    public function setNamespace($namespace) {}
+
+    /**
+     * @param  array<string, mixed>  $contents
+     * @return static
+     */
+    public function setContents($contents) {}
+
+    /** @return static */
+    public function save() {}
+}
+
+class Fieldtype
+{
+    /** @return Fields */
+    public function configFields() {}
+}
+
+class Field
+{
+    /** @return array<string, mixed> */
+    public function config() {}
+}
+
+namespace Statamic\Fieldtypes\Bard;
+
+class Augmentor
+{
+    /**
+     * @param  string  $value
+     * @return array{type: string, content: list<array<string, mixed>>}
+     */
+    public function renderHtmlToProsemirror(string $value) {}
 }
 
 /** For the property types of Statamic\Globals\Variables below. */

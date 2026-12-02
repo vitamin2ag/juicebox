@@ -1,6 +1,6 @@
 // What the control panel puts on the page and in every template, which @statamic/cms does not declare. Written by hand
 // from how the pages use it, so `npm run typecheck` is only as right as this file: keep it in step with Statamic.
-import type { Component } from 'vue';
+import type { App, Component } from 'vue';
 
 declare global {
     const Statamic: {
@@ -8,6 +8,8 @@ declare global {
         $components: {
             register(name: string, component: Component): void;
         };
+        booted(callback: () => void): void;
+        $app: App;
         $inertia: {
             register(name: string, component: Component): void;
         };

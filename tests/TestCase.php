@@ -6,7 +6,11 @@ namespace Vitamin2\Juicebox\Tests;
 
 use Edalzell\Features\ServiceProvider as FeaturesServiceProvider;
 use Edalzell\StatamicFeatures\ServiceProvider as StatamicFeaturesServiceProvider;
+use Laravel\Ai\AiServiceProvider;
 use Override;
+use ReflectionProperty;
+use Statamic\Fields\Fieldtype;
+use Statamic\Statamic;
 use Statamic\Testing\AddonTestCase;
 use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
 use Vitamin2\Juicebox\ServiceProvider;
@@ -23,6 +27,17 @@ abstract class TestCase extends AddonTestCase
     #[Override]
     protected function setUp(): void
     {
+        // The AI Content feature switches itself off without an API key; a test that needs none sets the variable
+        // empty in beforeAll(). Fieldtypes and Statamic keep the settings, the script data and the builds that features add in
+        // static properties, so each app starts without the ones of an earlier app in the same process.
+        if (getenv('OPENAI_API_KEY') === false) {
+            putenv('OPENAI_API_KEY=test-key');
+        }
+
+        new ReflectionProperty(Fieldtype::class, 'extraConfigFields')->setValue(null, []);
+        new ReflectionProperty(Statamic::class, 'jsonVariables')->setValue(null, []);
+        new ReflectionProperty(Statamic::class, 'vites')->setValue(null, []);
+
         parent::setUp();
 
         // The local search index defaults to a file inside the vendored
@@ -38,7 +53,7 @@ abstract class TestCase extends AddonTestCase
     #[Override]
     protected function getPackageProviders($app): array
     {
-        return [FeaturesServiceProvider::class, StatamicFeaturesServiceProvider::class, ...parent::getPackageProviders($app)];
+        return [AiServiceProvider::class, FeaturesServiceProvider::class, StatamicFeaturesServiceProvider::class, ...parent::getPackageProviders($app)];
     }
 
     /**
