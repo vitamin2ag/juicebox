@@ -111,6 +111,9 @@ class Entry
 
 namespace Statamic\Stache\Stores;
 
+/**
+ * @template TItem = mixed
+ */
 abstract class Store
 {
     /**
@@ -118,7 +121,23 @@ abstract class Store
      * @return \Statamic\Stache\Indexes\Index
      */
     public function index($name) {}
+
+    /** @return \Illuminate\Support\Collection<int|string, TItem|null> */
+    public function getItemsFromFiles() {}
+
+    /**
+     * @param  string  $key
+     * @return TItem|null
+     */
+    abstract public function getItem($key);
 }
+
+/**
+ * @template TItem = mixed
+ *
+ * @extends Store<TItem>
+ */
+abstract class BasicStore extends Store {}
 
 namespace Statamic\Stache\Indexes;
 
