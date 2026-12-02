@@ -6,7 +6,7 @@ use Vitamin2\Juicebox\Features\AiContent\Generation;
 use Vitamin2\Juicebox\Features\AiContent\Http\Controllers\GenerationController;
 use Vitamin2\Juicebox\Features\AiContent\Tests\__Fixtures__\AiContentFixtures;
 
-mutates(GenerationController::class);
+covers(GenerationController::class);
 
 it('tells what a field generates', function (): void {
     $this->actingAs(AiContentFixtures::superUser());

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\File;
 use Vitamin2\Juicebox\Features\AiContent\Tests\__Fixtures__\AiContentFixtures;
 use Vitamin2\Juicebox\Features\AiContent\Tone;
 
-mutates(Tone::class);
+covers(Tone::class);
 
 beforeEach(fn () => AiContentFixtures::toneStore());
 

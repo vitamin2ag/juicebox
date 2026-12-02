@@ -14,7 +14,7 @@ use Vitamin2\Juicebox\Features\AiContent\Http\Controllers\GenerateController;
 use Vitamin2\Juicebox\Features\AiContent\Tests\__Fixtures__\AiContentFixtures;
 use Vitamin2\Juicebox\Features\AiContent\Tone;
 
-mutates(GenerateController::class);
+covers(GenerateController::class);
 
 it('generates the content of a text field as one line', function (): void {
     $this->actingAs(AiContentFixtures::superUser());

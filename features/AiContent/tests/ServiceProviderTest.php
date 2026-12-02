@@ -14,7 +14,7 @@ use Statamic\Statamic;
 use Vitamin2\Juicebox\Features\AiContent\ServiceProvider;
 use Vitamin2\Juicebox\Features\AiContent\Tests\__Fixtures__\AiContentFixtures;
 
-mutates(ServiceProvider::class);
+covers(ServiceProvider::class);
 
 afterEach(function (): void {
     putenv('JUICEBOX_AI_CONTENT_ENABLED');

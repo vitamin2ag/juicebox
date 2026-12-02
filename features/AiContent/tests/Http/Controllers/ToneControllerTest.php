@@ -8,7 +8,7 @@ use Vitamin2\Juicebox\Features\AiContent\Http\Controllers\ToneController;
 use Vitamin2\Juicebox\Features\AiContent\Tests\__Fixtures__\AiContentFixtures;
 use Vitamin2\Juicebox\Features\AiContent\Tone;
 
-mutates(ToneController::class);
+covers(ToneController::class);
 
 beforeEach(function (): void {
     AiContentFixtures::toneStore();

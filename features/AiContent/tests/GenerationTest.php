@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use Vitamin2\Juicebox\Features\AiContent\Generation;
 use Vitamin2\Juicebox\Features\AiContent\Tests\__Fixtures__\AiContentFixtures;
 
-mutates(Generation::class);
+covers(Generation::class);
 
 it('is idle for a field nobody generates', function (): void {
     $this->actingAs(AiContentFixtures::superUser());

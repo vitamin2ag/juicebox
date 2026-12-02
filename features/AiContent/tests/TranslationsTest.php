@@ -15,7 +15,7 @@ it('translates a string of the control panel into :dataset', function (string $l
     'German' => ['de', 'Mit KI generieren'],
     'Swiss German' => ['de_CH', 'Mit KI generieren'],
     'French' => ['fr', "Générer avec l'IA"],
-]);
+])->coversNothing();
 
 it('translates the message of the route into :dataset', function (string $locale, string $expected): void {
     app()->setLocale($locale);
@@ -25,7 +25,7 @@ it('translates the message of the route into :dataset', function (string $locale
     'German' => ['de', 'Die KI konnte den Inhalt nicht generieren.'],
     'Swiss German' => ['de_CH', 'Die KI konnte den Inhalt nicht generieren.'],
     'French' => ['fr', "L'IA n'a pas pu générer le contenu."],
-]);
+])->coversNothing();
 
 it('translates the label of the permission into German', function (): void {
     app()->setLocale('de');

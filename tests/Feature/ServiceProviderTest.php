@@ -42,7 +42,9 @@ describe('after the install command', function (): void {
         new ServiceProvider(app())->boot();
         Statamic::runAfterInstalledCallbacks(Mockery::mock(Command::class)->shouldIgnoreMissing());
 
-        expect(File::get($this->site.'/.gitignore'))->toBe("/public/vendor/redirects/\n/public/vendor/schema-org/\n");
+        expect(File::get($this->site.'/.gitignore'))->toBe(
+            "/public/vendor/ai-content/\n/public/vendor/dead-links/\n/public/vendor/redirects/\n/public/vendor/schema-org/\n/public/vendor/search-replace/\n/public/vendor/shortlinks/\n",
+        );
     });
 
     it('registers nothing outside the local environment', function (): void {

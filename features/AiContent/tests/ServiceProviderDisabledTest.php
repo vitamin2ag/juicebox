@@ -8,7 +8,7 @@ use Statamic\Fieldtypes\Text;
 use Statamic\Statamic;
 use Vitamin2\Juicebox\Features\AiContent\ServiceProvider;
 
-mutates(ServiceProvider::class);
+covers(ServiceProvider::class);
 
 /*
  * The switch is read while the app boots, so these tests turn it off in beforeAll(), as a project does.

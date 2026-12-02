@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Vitamin2\Juicebox\Features\AiContent\Agents\ContentAgent;
 
-mutates(ContentAgent::class);
+covers(ContentAgent::class);
 
 it('is configured while the OpenAI has an API key', function (): void {
     expect(ContentAgent::isConfigured())->toBeTrue();

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Vitamin2\Juicebox\Features\AiContent\Context;
 
-mutates(Context::class);
+covers(Context::class);
 
 /**
  * @return array<string, mixed>
