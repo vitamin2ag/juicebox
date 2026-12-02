@@ -28,7 +28,7 @@ it('chooses the plural forms of the summary in :dataset', function (string $loca
     'French many' => ['fr', 2, '2 liens vérifiés, 2 liens morts trouvés'],
 ])->coversNothing();
 
-it('translates the strings of the utility into :dataset', function (string $locale, string $title, string $reason, string $missing): void {
+it('translates the strings of the report into :dataset', function (string $locale, string $title, string $reason, string $missing): void {
     app()->setLocale($locale);
 
     expect([__('Dead Links'), __('Page not found'), __('Missing global set')])->toBe([$title, $reason, $missing]);

@@ -52,8 +52,8 @@ it('schedules no check while the feature is disabled', function (): void {
     expect(DeadLinksFixtures::scheduledChecks())->toBeEmpty();
 });
 
-it('leaves the Dead Links utility out of the control panel while the feature is disabled', function (): void {
-    expect(Route::has('statamic.cp.utilities.dead-links'))->toBeFalse();
+it('leaves the Dead Links page out of the control panel while the feature is disabled', function (): void {
+    expect(Route::has('statamic.cp.dead-links.index'))->toBeFalse();
 });
 
 /*

@@ -3,7 +3,7 @@
     "found :count broken link|found :count broken links": ":count defekten Link gefunden|:count defekte Links gefunden",
     "The dead link check is disabled: juicebox.dead_links.enabled is false.": "Die Prüfung defekter Links ist deaktiviert: juicebox.dead_links.enabled ist false.",
     "Dead Links": "Defekte Links",
-    "Lists the broken links that the last check found in the content.": "Listet die defekten Links auf, die die letzte Prüfung im Inhalt gefunden hat.",
+    "View Dead Links": "Defekte Links ansehen",
     "Entry not found": "Eintrag nicht gefunden",
     "Entry not published": "Eintrag nicht veröffentlicht",
     "Asset not found": "Datei nicht gefunden",
@@ -22,5 +22,6 @@
     "Run the check with this command on the server:": "Führe die Prüfung mit diesem Befehl auf dem Server aus:",
     "The last check found no broken links.": "Die letzte Prüfung hat keine defekten Links gefunden.",
     "Reason": "Grund",
-    "Found in": "Gefunden in"
+    "Found in": "Gefunden in",
+    "Saved items stay listed until the next check.": "Gespeicherte Inhalte bleiben bis zur nächsten Prüfung aufgeführt."
 }
