@@ -8,14 +8,17 @@ use Inertia\Testing\AssertableInertia;
 use Statamic\Facades\Site;
 use Vitamin2\Juicebox\Features\DeadLinks\Checking\Reason;
 use Vitamin2\Juicebox\Features\DeadLinks\Data\Source;
+use Vitamin2\Juicebox\Features\DeadLinks\Http\Controllers\DeadLinksController;
 use Vitamin2\Juicebox\Features\DeadLinks\Http\DeadLinksPage;
+use Vitamin2\Juicebox\Features\DeadLinks\Http\EntryForm;
+use Vitamin2\Juicebox\Features\DeadLinks\Http\TermForm;
 use Vitamin2\Juicebox\Features\DeadLinks\Report\DeadLink;
 use Vitamin2\Juicebox\Features\DeadLinks\Report\Report;
 use Vitamin2\Juicebox\Features\DeadLinks\Report\ReportRepository;
 use Vitamin2\Juicebox\Features\DeadLinks\ServiceProvider;
 use Vitamin2\Juicebox\Features\DeadLinks\Tests\__Fixtures__\DeadLinksFixtures;
 
-covers(DeadLinksPage::class, ServiceProvider::class);
+covers(DeadLinksController::class, DeadLinksPage::class, EntryForm::class, TermForm::class, ServiceProvider::class);
 
 /*
  * The switch is read while the app boots, so these tests turn it on in beforeAll(), as a project does.
@@ -41,7 +44,7 @@ function saveDeadLinksReport(DeadLink ...$links): void
 }
 
 /**
- * @return array<int, array{type: string, title: string, editUrl: string|null, site: string|null, field: string, missing: bool}>
+ * @return array<int, array{type: string, title: string, editUrl: string|null, site: string|null, field: string, fieldHandle: string, tab: string|null, missing: bool}>
  */
 function deadLinkSources(Source ...$sources): array
 {
@@ -50,7 +53,7 @@ function deadLinkSources(Source ...$sources): array
     return resolve(DeadLinksPage::class)->toArray()['links'][0]['sources'];
 }
 
-it('opens the utility with the report of the last check', function (): void {
+it('opens the page with the report of the last check', function (): void {
     DeadLinksFixtures::entry('kontakt', ['title' => 'Kontakt']);
     DeadLinksFixtures::term('news', ['de' => ['title' => 'News']]);
     DeadLinksFixtures::globalSet('footer', ['de' => []]);
@@ -67,12 +70,21 @@ it('opens the utility with the report of the last check', function (): void {
     );
 
     $this->actingAs(DeadLinksFixtures::superUser())
-        ->get(DeadLinksFixtures::cpUrl('utilities.dead-links'))
+        ->get(DeadLinksFixtures::cpUrl('dead-links.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('dead-links::Index')
             ->where('checkedAt', '2026-11-17T03:00:00+00:00')
             ->where('checked', 12)
+            ->where('forms.entry.formComponent', 'entry-publish-form')
+            ->where('forms.entry.formComponentProps.initialValues', 'values')
+            ->where('forms.entry.formStackSize', null)
+            ->has('forms.entry', 3)
+            ->where('forms.term.formComponent', 'term-publish-form')
+            ->where('forms.term.formComponentProps.initialValues', 'values')
+            ->where('forms.term.formStackSize', null)
+            ->has('forms.term', 3)
+            ->has('forms', 2)
             ->where('links', [
                 [
                     'url' => 'https://example.com/alt',
@@ -86,6 +98,8 @@ it('opens the utility with the report of the last check', function (): void {
                             'editUrl' => DeadLinksFixtures::cpUrl('collections.entries.edit', ['pages', 'kontakt']),
                             'site' => 'Deutsch',
                             'field' => 'Weiterführender Link',
+                            'fieldHandle' => 'link',
+                            'tab' => 'main',
                             'missing' => false,
                         ],
                         [
@@ -94,6 +108,8 @@ it('opens the utility with the report of the last check', function (): void {
                             'editUrl' => DeadLinksFixtures::cpUrl('taxonomies.terms.edit', ['tags', 'news', 'de']),
                             'site' => 'Deutsch',
                             'field' => 'Beschreibung',
+                            'fieldHandle' => 'body',
+                            'tab' => 'main',
                             'missing' => false,
                         ],
                     ],
@@ -110,6 +126,8 @@ it('opens the utility with the report of the last check', function (): void {
                             'editUrl' => DeadLinksFixtures::cpUrl('globals.variables.edit', ['footer', 'site' => 'de']),
                             'site' => 'Deutsch',
                             'field' => 'Social Media',
+                            'fieldHandle' => 'social',
+                            'tab' => 'links',
                             'missing' => false,
                         ],
                         [
@@ -118,6 +136,8 @@ it('opens the utility with the report of the last check', function (): void {
                             'editUrl' => DeadLinksFixtures::cpUrl('navigation.show', ['navigation' => 'main', 'site' => 'en']),
                             'site' => 'English',
                             'field' => 'Entry',
+                            'fieldHandle' => 'entry',
+                            'tab' => null,
                             'missing' => false,
                         ],
                     ],
@@ -127,25 +147,26 @@ it('opens the utility with the report of the last check', function (): void {
 
 it('tells the page that no check has run yet', function (): void {
     $this->actingAs(DeadLinksFixtures::superUser())
-        ->get(DeadLinksFixtures::cpUrl('utilities.dead-links'))
+        ->get(DeadLinksFixtures::cpUrl('dead-links.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('dead-links::Index')
             ->where('checkedAt', null)
             ->where('checked', 0)
+            ->has('forms', 2)
             ->where('links', []));
 });
 
-it('opens the utility for a user with the access dead_links utility permission', function (): void {
-    $this->actingAs(DeadLinksFixtures::userWith('access dead_links utility'))
-        ->get(DeadLinksFixtures::cpUrl('utilities.dead-links'))
+it('opens the page for a user with the view dead links permission', function (): void {
+    $this->actingAs(DeadLinksFixtures::userWith('view dead links'))
+        ->get(DeadLinksFixtures::cpUrl('dead-links.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('dead-links::Index'));
 });
 
-it('forbids the utility without the access dead_links utility permission', function (): void {
+it('forbids the page without the view dead links permission', function (): void {
     $this->actingAs(DeadLinksFixtures::userWith())
-        ->getJson(DeadLinksFixtures::cpUrl('utilities.dead-links'))
+        ->getJson(DeadLinksFixtures::cpUrl('dead-links.index'))
         ->assertForbidden();
 });
 
@@ -173,24 +194,34 @@ it('marks the sources that no longer exist as missing', function (): void {
         new Source('global', 'footer', 'en', 'social'),
         new Source('nav', 'footer', 'en', 'url'),
     ))->toBe([
-        ['type' => 'entry', 'title' => 'Missing entry', 'editUrl' => null, 'site' => 'Deutsch', 'field' => 'link', 'missing' => true],
-        ['type' => 'term', 'title' => 'Missing term', 'editUrl' => null, 'site' => 'Deutsch', 'field' => 'body', 'missing' => true],
-        ['type' => 'global', 'title' => 'Missing global set', 'editUrl' => null, 'site' => 'Deutsch', 'field' => 'logo', 'missing' => true],
-        ['type' => 'global', 'title' => 'Missing global set', 'editUrl' => null, 'site' => 'English', 'field' => 'social', 'missing' => true],
-        ['type' => 'nav', 'title' => 'Missing navigation', 'editUrl' => null, 'site' => 'English', 'field' => 'url', 'missing' => true],
+        ['type' => 'entry', 'title' => 'Missing entry', 'editUrl' => null, 'site' => 'Deutsch', 'field' => 'link', 'fieldHandle' => 'link', 'tab' => null, 'missing' => true],
+        ['type' => 'term', 'title' => 'Missing term', 'editUrl' => null, 'site' => 'Deutsch', 'field' => 'body', 'fieldHandle' => 'body', 'tab' => null, 'missing' => true],
+        ['type' => 'global', 'title' => 'Missing global set', 'editUrl' => null, 'site' => 'Deutsch', 'field' => 'logo', 'fieldHandle' => 'logo', 'tab' => null, 'missing' => true],
+        ['type' => 'global', 'title' => 'Missing global set', 'editUrl' => null, 'site' => 'English', 'field' => 'social', 'fieldHandle' => 'social', 'tab' => null, 'missing' => true],
+        ['type' => 'nav', 'title' => 'Missing navigation', 'editUrl' => null, 'site' => 'English', 'field' => 'url', 'fieldHandle' => 'url', 'tab' => null, 'missing' => true],
     ]);
 });
 
-it('titles an entry without a title by its id and a field the blueprint lacks by its handle', function (): void {
+it('titles an entry without a title by its id and a field the blueprint lacks by its handle, on no tab', function (): void {
     DeadLinksFixtures::entry('ohne-titel', []);
 
-    expect(deadLinkSources(new Source('entry', 'ohne-titel', 'de', 'teaser'))[0])->toMatchArray(['title' => 'ohne-titel', 'field' => 'teaser']);
+    expect(deadLinkSources(new Source('entry', 'ohne-titel', 'de', 'teaser'))[0])
+        ->toMatchArray(['title' => 'ohne-titel', 'field' => 'teaser', 'fieldHandle' => 'teaser', 'tab' => null]);
 });
 
-it('names the field by its handle when the blueprint of a term no longer exists', function (): void {
+it('opens a source on the tab that holds its field', function (): void {
+    DeadLinksFixtures::entry('kontakt', ['title' => 'Kontakt']);
+
+    expect(array_map(fn (array $source): ?string => $source['tab'], deadLinkSources(
+        new Source('entry', 'kontakt', 'de', 'link'),
+        new Source('entry', 'kontakt', 'de', 'body'),
+    )))->toBe(['main', 'details']);
+});
+
+it('names the field by its handle and gives no tab when the blueprint of a term no longer exists', function (): void {
     DeadLinksFixtures::term('news', ['de' => ['title' => 'News', 'blueprint' => 'geloescht']]);
 
-    expect(deadLinkSources(new Source('term', 'tags::news', 'de', 'body'))[0]['field'])->toBe('body');
+    expect(deadLinkSources(new Source('term', 'tags::news', 'de', 'body'))[0])->toMatchArray(['field' => 'body', 'tab' => null]);
 });
 
 it('names a navigation field that links to a URL', function (): void {

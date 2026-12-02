@@ -4,6 +4,15 @@ tabs:
       -
         fields:
           -
+            handle: copyright
+            field:
+              type: text
+  links:
+    display: Verlinkungen
+    sections:
+      -
+        fields:
+          -
             handle: social
             field:
               type: link

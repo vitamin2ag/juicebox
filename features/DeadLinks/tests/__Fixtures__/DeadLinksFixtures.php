@@ -6,13 +6,17 @@ namespace Vitamin2\Juicebox\Features\DeadLinks\Tests\__Fixtures__;
 
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Collection as Items;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Statamic\Assets\AssetContainer;
 use Statamic\Auth\File\User;
+use Statamic\CP\Navigation\Nav as Navigation;
+use Statamic\CP\Navigation\NavItem;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blueprint;
+use Statamic\Facades\CP\Nav as CpNav;
 use Statamic\Facades\Site;
 use Statamic\Facades\YAML;
 use Statamic\Globals\GlobalSet;
@@ -23,6 +27,7 @@ use Statamic\Structures\NavTree;
 use Statamic\Taxonomies\Taxonomy;
 use Statamic\Taxonomies\Term;
 use Statamic\Testing\Concerns\FakesRoles;
+use Vitamin2\Juicebox\Features\DeadLinks\ServiceProvider;
 
 class DeadLinksFixtures
 {
@@ -249,5 +254,23 @@ class DeadLinksFixtures
         $user->save();
 
         return $user;
+    }
+
+    /**
+     * The test case replaces the navigation with an empty mock, so the provider extends a real one here.
+     *
+     * @return array<int, array{mixed, mixed, mixed, mixed}>
+     */
+    public static function navigation(): array
+    {
+        CpNav::swap(new Navigation);
+        new ServiceProvider(app())->boot();
+
+        return CpNav::build()
+            ->flatMap(fn (mixed $section): Items => Items::wrap(data_get($section, 'items')))
+            ->whereInstanceOf(NavItem::class)
+            ->map(fn (NavItem $item): array => [$item->section(), $item->display(), $item->url(), $item->icon()])
+            ->values()
+            ->all();
     }
 }

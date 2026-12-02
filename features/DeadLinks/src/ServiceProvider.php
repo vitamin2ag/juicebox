@@ -6,9 +6,10 @@ namespace Vitamin2\Juicebox\Features\DeadLinks;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Override;
-use Statamic\Facades\Utility;
+use Statamic\CP\Navigation\Nav as Navigation;
+use Statamic\Facades\CP\Nav;
+use Statamic\Facades\Permission;
 use Vitamin2\Juicebox\Features\DeadLinks\Console\Commands\CheckDeadLinks;
-use Vitamin2\Juicebox\Features\DeadLinks\Http\DeadLinksPage;
 use Vitamin2\Juicebox\FeatureServiceProvider;
 
 class ServiceProvider extends FeatureServiceProvider
@@ -21,7 +22,8 @@ class ServiceProvider extends FeatureServiceProvider
         }
 
         $this->bootSchedule();
-        $this->bootUtility();
+        $this->bootPermissions();
+        $this->bootNavigation();
     }
 
     #[Override]
@@ -52,17 +54,23 @@ class ServiceProvider extends FeatureServiceProvider
         });
     }
 
-    /**
-     * Statamic grants the permission `access dead_links utility` for it.
-     */
-    private function bootUtility(): void
+    private function bootPermissions(): void
     {
-        Utility::extend(function (): void {
-            $utility = Utility::register('dead_links');
-            $utility->title(__('Dead Links'));
-            $utility->description(__('Lists the broken links that the last check found in the content.'));
-            $utility->icon('link');
-            $utility->inertia('dead-links::Index', fn (): array => resolve(DeadLinksPage::class)->toArray());
+        Permission::extend(function (): void {
+            Permission::group('dead_links', 'Dead Links', function (): void {
+                Permission::register('view dead links')->label('View Dead Links');
+            });
+        });
+    }
+
+    private function bootNavigation(): void
+    {
+        Nav::extend(function (Navigation $nav): void {
+            $item = $nav->create('Dead Links');
+            $item->section('Tools');
+            $item->route('dead-links.index');
+            $item->icon('link');
+            $item->can('view dead links');
         });
     }
 }

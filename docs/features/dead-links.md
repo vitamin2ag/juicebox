@@ -2,9 +2,9 @@
 
 Checks the links in the content of the site every night and lists the broken ones in the control panel.
 
-The check reads the content instead of crawling the pages: entries of every collection and site, taxonomy terms, globals and navigation trees, nested sets included. So it knows the entry and the field of every link. Links written into the templates are not checked. It runs as an artisan command from Laravel's scheduler, without a queue, and keeps its result in one JSON file on the `local` disk; the control panel lists it under **Utilities > Dead Links**.
+The check reads the content instead of crawling the pages: entries of every collection and site, taxonomy terms, globals and navigation trees, nested sets included. So it knows the entry and the field of every link. Links written into the templates are not checked. It runs as an artisan command from Laravel's scheduler, without a queue, and keeps its result in one JSON file on the `local` disk; the control panel lists it under **Tools > Dead Links**.
 
-The feature is off by default; switch it on with `JUICEBOX_DEAD_LINKS_ENABLED=true`. While it is off, nothing is scheduled, the control panel has no utility, the command stops with an error and the config can still be published.
+The feature is off by default; switch it on with `JUICEBOX_DEAD_LINKS_ENABLED=true`. While it is off, nothing is scheduled, the control panel has no Dead Links page, the command stops with an error and the config can still be published.
 
 ## Broken links
 
@@ -50,9 +50,11 @@ Each check overwrites one JSON file, `juicebox/dead-links.json` on the `local` d
 
 ## Control panel
 
-**Utilities > Dead Links** (`/cp/utilities/dead-links`) shows the report of the last check: when it ran, how many links it checked and every broken link with its reason, with the HTTP status where there is one, such as `Page not found (404)`. Under each link it lists the places that hold it: the title of the entry, term, global set or navigation, linked to its edit page in that site, the site when there is more than one, and the field. A place deleted since the check is shown as missing, such as `Missing entry`. Before the first check the page says that no check has run yet and names the command that runs one; after a check that found nothing, it says that no broken links were found.
+**Tools > Dead Links** (`/cp/dead-links`) shows the report of the last check: when it ran, how many links it checked and every broken link with its reason, with the HTTP status where there is one, such as `Page not found (404)`. Under each link it lists the places that hold it: the title of the entry, term, global set or navigation, linked to its edit page in that site, the site when there is more than one, and the field. A place deleted since the check is shown as missing, such as `Missing entry`.
 
-Users need the permission `access dead_links utility`, which Statamic lists with the other utilities in the role editor; super users have it. The page has no button to start a check, since a check can take longer than a web request may run; use the command instead.
+An entry or term opens in a stack, as a relationship field opens one, on the tab of the field: the page scrolls to the field and highlights it, and where the link shows in the field, such as a link in Bard or a URL in a text field, it selects the link, after expanding the collapsed Replicator or Bard sets around it. A link field that shows the title of its entry only gets its field highlighted. Once the item is saved, it is marked `Saved`; it stays listed until the next check. A global set opens its edit page on the tab of the field, and a navigation its tree. Cmd- or Ctrl-click opens the edit page in a new tab. Before the first check the page says that no check has run yet and names the command that runs one; after a check that found nothing, it says that no broken links were found.
+
+Users need the permission `view dead links`, which the role editor lists in its own Dead Links group; super users have it. The page has no button to start a check, since a check can take longer than a web request may run; use the command instead.
 
 ## Configuration
 

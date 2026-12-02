@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Collection;
 use Illuminate\Support\ServiceProvider as LaravelServiceProvider;
-use Inertia\Testing\AssertableInertia;
+use Statamic\Facades\Permission;
 use Statamic\Statamic;
 use Vitamin2\Juicebox\Features\DeadLinks\ServiceProvider;
 use Vitamin2\Juicebox\Features\DeadLinks\Tests\__Fixtures__\DeadLinksFixtures;
@@ -45,16 +45,31 @@ it('schedules no check when schedule is :dataset', function (mixed $schedule): v
     'null' => null,
 ]);
 
-it('lists the Dead Links utility in the control panel', function (): void {
-    $this->actingAs(DeadLinksFixtures::superUser())
-        ->get(DeadLinksFixtures::cpUrl('utilities.index'))
-        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('utilities', fn (Collection $utilities): bool => $utilities->firstWhere('title', 'Dead Links') === [
-                'title' => 'Dead Links',
-                'description' => 'Lists the broken links that the last check found in the content.',
-                'icon' => Statamic::svg('icons/link'),
-                'url' => DeadLinksFixtures::cpUrl('utilities.dead-links'),
-            ]));
+it('registers the permission in a Dead Links group', function (): void {
+    expect(Collection::wrap(Permission::boot()->tree())->firstWhere('handle', 'dead_links'))->toBe([
+        'handle' => 'dead_links',
+        'label' => 'Dead Links',
+        'permissions' => [[
+            'value' => 'view dead links',
+            'label' => 'View Dead Links',
+            'description' => null,
+            'group' => 'dead_links',
+            'hidden_by' => [],
+            'children' => [],
+        ]],
+    ]);
+});
+
+it('lists Dead Links under Tools for a user who can view dead links', function (): void {
+    $this->actingAs(DeadLinksFixtures::userWith('view dead links'));
+
+    expect(DeadLinksFixtures::navigation())->toContain(['Tools', 'Dead Links', DeadLinksFixtures::cpUrl('dead-links.index'), 'link']);
+});
+
+it('leaves Dead Links out of the navigation for a user who cannot view dead links', function (): void {
+    $this->actingAs(DeadLinksFixtures::userWith());
+
+    expect(array_column(DeadLinksFixtures::navigation(), 1))->not->toContain('Dead Links');
 });
 
 it('registers the control panel build with Vite', function (): void {
