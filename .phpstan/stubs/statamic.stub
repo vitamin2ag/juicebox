@@ -24,12 +24,18 @@ class Field
 {
     /** @return string */
     public function handle() {}
+
+    /** @return array<string, mixed> */
+    public function config() {}
 }
 
 class Fieldtype
 {
     /** @var Field */
     protected $field;
+
+    /** @return Fields */
+    public function configFields() {}
 }
 
 namespace Statamic\Sites;
@@ -164,47 +170,6 @@ class Entry
     public function page() {}
 }
 
-namespace Statamic\Assets;
-
-class Asset
-{
-    /** @return bool */
-    public function save() {}
-
-    /**
-     * @param  string|null  $path
-     * @return string
-     */
-    public function path($path = null) {}
-
-    /**
-     * @param  AssetContainer|string|null  $container
-     * @return AssetContainer
-     */
-    public function container($container = null) {}
-}
-
-class AssetContainer
-{
-    /** @return string */
-    public function diskHandle() {}
-
-    /**
-     * @param  string|null  $disk
-     * @return static
-     */
-    public function disk($disk = null) {}
-
-    /** @return bool */
-    public function save() {}
-
-    /**
-     * @param  string  $path
-     * @return Asset
-     */
-    public function makeAsset($path) {}
-}
-
 namespace Statamic\Stache\Stores;
 
 abstract class Store
@@ -311,36 +276,13 @@ class Blueprint
     public function setNamespace($namespace) {}
 
     /**
-     * @param  array<string, mixed>  $contents
+     * @param  array<mixed>  $contents
      * @return static
      */
     public function setContents($contents) {}
 
     /** @return static */
     public function save() {}
-}
-
-class Fieldtype
-{
-    /** @return Fields */
-    public function configFields() {}
-}
-
-class Field
-{
-    /** @return array<string, mixed> */
-    public function config() {}
-}
-
-namespace Statamic\Fieldtypes\Bard;
-
-class Augmentor
-{
-    /**
-     * @param  string  $value
-     * @return array{type: string, content: list<array<string, mixed>>}
-     */
-    public function renderHtmlToProsemirror(string $value) {}
 }
 
 /** For the property types of Statamic\Globals\Variables below. */
@@ -428,6 +370,42 @@ class Asset
 {
     /** @return string|null */
     public function absoluteUrl() {}
+
+    /** @return bool */
+    public function save() {}
+
+    /**
+     * @param  string|null  $path
+     * @return string
+     */
+    public function path($path = null) {}
+
+    /**
+     * @param  object|string|null  $container
+     * @return AssetContainer
+     */
+    public function container($container = null) {}
+}
+
+class AssetContainer
+{
+    /** @return string */
+    public function diskHandle() {}
+
+    /**
+     * @param  string|null  $disk
+     * @return static
+     */
+    public function disk($disk = null) {}
+
+    /** @return bool */
+    public function save() {}
+
+    /**
+     * @param  string  $path
+     * @return Asset
+     */
+    public function makeAsset($path) {}
 }
 
 namespace Illuminate\Support;
@@ -445,3 +423,14 @@ namespace Statamic\Modifiers;
  * @method $this stripTags()
  */
 class Modify {}
+
+namespace Statamic\Fieldtypes\Bard;
+
+class Augmentor
+{
+    /**
+     * @param  string  $value
+     * @return array{type: string, content: list<array<string, mixed>>}
+     */
+    public function renderHtmlToProsemirror(string $value) {}
+}
