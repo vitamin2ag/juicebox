@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { InlineEditForm } from '@statamic/cms';
 import { dateFormatter } from '@statamic/cms/api';
-import { Head, Link, router, usePoll } from '@statamic/cms/inertia';
+import { Head, router, usePoll } from '@statamic/cms/inertia';
 import {
     Alert,
     Badge,
@@ -88,12 +89,19 @@ interface Batch {
     undo: Undo | null;
 }
 
+interface Form {
+    formComponent: string;
+    formComponentProps: Record<string, string>;
+    formStackSize: string | null;
+}
+
 const props = defineProps<{
     search: string;
     matchCase: boolean;
     searchUrl: string;
     replaceUrl: string;
     undoUrl: string;
+    forms: Record<'entry' | 'term', Form>;
     results: { truncated: boolean; items: Item[] } | null;
     batches: Batch[];
     errors: Record<string, string>;
@@ -182,6 +190,19 @@ function toggleDetails(id: string): void {
     openBatches.value = openBatches.value.includes(id) ? openBatches.value.filter((openId) => openId !== id) : [...openBatches.value, id];
 }
 
+// The entry or term open in a stack, as the entries and terms fieldtypes open theirs, so the search and the replacement
+// stay as typed. Global sets have no such form, so their link opens in a new tab.
+const editing = ref<{ type: 'entry' | 'term'; title: string; edit_url: string } | null>(null);
+
+function edit(event: MouseEvent, item: ListedItem): void {
+    if (item.type === 'global' || item.editUrl === null) {
+        return;
+    }
+
+    event.preventDefault();
+    editing.value = { type: item.type, title: item.title, edit_url: item.editUrl };
+}
+
 const poll = usePoll(5000, { only: ['batches'] }, { autoStart: false });
 
 watch(
@@ -192,7 +213,7 @@ watch(
 </script>
 
 <template>
-    <Head :title="[__('Search & Replace'), __('Utilities')]" />
+    <Head :title="__('Search & Replace')" />
 
     <div class="max-w-page mx-auto space-y-6">
         <Header :title="__('Search & Replace')" icon="replace" />
@@ -203,13 +224,18 @@ watch(
                     <Field :label="__('Search')" :error="errors.search">
                         <Input v-model="form.search" name="search" />
                     </Field>
-                    <Field :label="__('Replace with')" :error="errors.replacement">
+                    <Field
+                        :label="__('Replace with')"
+                        :instructions="__('Nothing is replaced yet: search first, then select the matches to replace with this text.')"
+                        instructions-below
+                        :error="errors.replacement"
+                    >
                         <Input v-model="form.replacement" name="replacement" />
                     </Field>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <Checkbox v-model="form.matchCase" :label="__('Match case')" />
-                    <Button type="submit" variant="primary" :text="__('Search')" :disabled="form.search === ''" />
+                    <Button type="submit" variant="primary" :text="__('Find matches')" :disabled="form.search === ''" />
                 </div>
             </form>
         </CardPanel>
@@ -234,9 +260,9 @@ watch(
 
                 <div class="space-y-2">
                     <div class="flex flex-wrap items-center gap-2">
-                        <Button size="sm" :text="__('Select All')" @click="selected = [...occurrenceIds]" />
-                        <Button size="sm" :text="__('Deselect All')" :disabled="selected.length === 0" @click="selected = []" />
-                        <Badge :prepend="__('Selected')" :text="selected.length" />
+                        <Button :text="__('Select All')" @click="selected = [...occurrenceIds]" />
+                        <Button :text="__('Deselect All')" :disabled="selected.length === 0" @click="selected = []" />
+                        <Badge size="lg" class="h-10 px-3" :prepend="__('Selected')" :text="selected.length" />
                         <Button
                             class="ms-auto"
                             variant="primary"
@@ -251,10 +277,12 @@ watch(
 
                 <div v-for="(item, index) in results.items" :key="index" class="space-y-2">
                     <div class="flex flex-wrap items-center gap-2">
-                        <Link
+                        <a
                             v-if="item.editUrl"
                             :href="item.editUrl"
+                            target="_blank"
                             class="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                            @click="edit($event, item)"
                             v-text="item.title"
                         />
                         <span v-else class="font-medium" v-text="item.title" />
@@ -286,7 +314,14 @@ watch(
                                 class="bg-amber-100 text-amber-800 dark:bg-amber-300/6 dark:text-amber-300"
                                 v-text="split.match" /><span v-text="split.after"
                         /></span>
-                        <Badge size="sm" color="amber" :href="item.editUrl ?? undefined" :text="__('Edit by hand')" />
+                        <Badge
+                            size="sm"
+                            color="amber"
+                            :href="item.editUrl ?? undefined"
+                            target="_blank"
+                            :text="__('Edit by hand')"
+                            @click="edit($event, item)"
+                        />
                     </div>
                 </div>
             </div>
@@ -373,10 +408,12 @@ watch(
                                             :key="index"
                                             class="flex flex-wrap items-center gap-x-2 gap-y-1"
                                         >
-                                            <Link
+                                            <a
                                                 v-if="written.editUrl"
                                                 :href="written.editUrl"
+                                                target="_blank"
                                                 class="text-blue-600 hover:underline dark:text-blue-400"
+                                                @click="edit($event, written)"
                                                 v-text="written.title"
                                             />
                                             <span v-else v-text="written.title" />
@@ -391,10 +428,12 @@ watch(
                                             :key="index"
                                             class="flex flex-wrap items-center gap-x-2 gap-y-1"
                                         >
-                                            <Link
+                                            <a
                                                 v-if="skipped.editUrl"
                                                 :href="skipped.editUrl"
+                                                target="_blank"
                                                 class="text-blue-600 hover:underline dark:text-blue-400"
+                                                @click="edit($event, skipped)"
                                                 v-text="skipped.title"
                                             />
                                             <span v-else v-text="skipped.title" />
@@ -409,6 +448,16 @@ watch(
                 </TableRows>
             </Table>
         </CardPanel>
+
+        <InlineEditForm
+            v-if="editing"
+            :item="editing"
+            :component="forms[editing.type].formComponent"
+            :component-props="forms[editing.type].formComponentProps"
+            :stack-size="forms[editing.type].formStackSize ?? undefined"
+            @updated="router.reload({ only: ['results'] })"
+            @closed="editing = null"
+        />
 
         <ConfirmationModal
             v-model:open="confirming"

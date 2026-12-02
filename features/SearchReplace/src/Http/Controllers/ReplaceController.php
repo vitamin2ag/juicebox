@@ -30,6 +30,8 @@ class ReplaceController extends CpController
      */
     public function __invoke(Request $request, #[CurrentUser] User $user, Searcher $searcher, BatchRepository $batches): RedirectResponse
     {
+        $this->authorize('use search replace');
+
         $request->validate([
             'search' => ['present', 'string', new ValidUtf8],
             'replacement' => ['present', 'nullable', 'string'],
@@ -62,7 +64,7 @@ class ReplaceController extends CpController
             Patch::fromOccurrences($occurrences, $replacement),
         ));
 
-        return to_route('statamic.cp.utilities.search-replace')
+        return to_route('statamic.cp.search-replace.index')
             ->with('success', trans_choice(
                 ':count match will be replaced at the next scheduled run.|:count matches will be replaced at the next scheduled run.',
                 $occurrences->count(),

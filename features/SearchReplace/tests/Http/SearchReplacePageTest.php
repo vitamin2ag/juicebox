@@ -9,7 +9,10 @@ use Inertia\Testing\AssertableInertia;
 use Statamic\Auth\File\User;
 use Statamic\Facades\Site;
 use Vitamin2\Juicebox\Features\SearchReplace\Data\Occurrence;
+use Vitamin2\Juicebox\Features\SearchReplace\Http\Controllers\SearchReplaceController;
+use Vitamin2\Juicebox\Features\SearchReplace\Http\EntryForm;
 use Vitamin2\Juicebox\Features\SearchReplace\Http\SearchReplacePage;
+use Vitamin2\Juicebox\Features\SearchReplace\Http\TermForm;
 use Vitamin2\Juicebox\Features\SearchReplace\Replacing\Batch;
 use Vitamin2\Juicebox\Features\SearchReplace\Replacing\BatchRepository;
 use Vitamin2\Juicebox\Features\SearchReplace\Replacing\Patch;
@@ -24,7 +27,7 @@ use Vitamin2\Juicebox\Features\SearchReplace\Searching\TextFields;
 use Vitamin2\Juicebox\Features\SearchReplace\ServiceProvider;
 use Vitamin2\Juicebox\Features\SearchReplace\Tests\__Fixtures__\SearchReplaceFixtures;
 
-covers(SearchReplacePage::class, ServiceProvider::class);
+covers(SearchReplaceController::class, SearchReplacePage::class, EntryForm::class, TermForm::class, ServiceProvider::class);
 
 /*
  * The switch is read while the app boots, so these tests turn it on in beforeAll(), as a project does.
@@ -63,7 +66,7 @@ function searchReplacePageIds(string $term): array
  */
 function searchReplacePageProps(string $query = ''): array
 {
-    return collect(resolve(SearchReplacePage::class)->toArray(Request::create("/cp/utilities/search-replace?{$query}")))
+    return collect(resolve(SearchReplacePage::class)->toArray(Request::create("/cp/search-replace?{$query}")))
         ->map(fn (mixed $prop): mixed => $prop instanceof Closure ? $prop() : $prop)
         ->all();
 }
@@ -155,11 +158,11 @@ function searchReplaceDetailedBatch(): void
 }
 
 /**
- * Saves a user with this id who may use the utility, or a super user.
+ * Saves a user with this id who may use Search & Replace, or a super user.
  */
 function searchReplacePageUser(string $id, bool $super = false): User
 {
-    $user = SearchReplaceFixtures::userWith('access search_replace utility');
+    $user = SearchReplaceFixtures::userWith('use search replace');
     $user->id($id);
 
     if ($super) {
@@ -187,17 +190,26 @@ function searchReplaceUser(?string $name): void
     $user->save();
 }
 
-it('opens the utility without a search', function (): void {
+it('opens the page without a search', function (): void {
     $this->actingAs(SearchReplaceFixtures::superUser())
-        ->get(SearchReplaceFixtures::cpUrl('utilities.search-replace'))
+        ->get(SearchReplaceFixtures::cpUrl('search-replace.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('search-replace::Index')
             ->where('search', '')
             ->where('matchCase', false)
-            ->where('searchUrl', SearchReplaceFixtures::cpUrl('utilities.search-replace'))
-            ->where('replaceUrl', SearchReplaceFixtures::cpUrl('utilities.search-replace.replace'))
-            ->where('undoUrl', SearchReplaceFixtures::cpUrl('utilities.search-replace.undo'))
+            ->where('searchUrl', SearchReplaceFixtures::cpUrl('search-replace.index'))
+            ->where('replaceUrl', SearchReplaceFixtures::cpUrl('search-replace.replace'))
+            ->where('undoUrl', SearchReplaceFixtures::cpUrl('search-replace.undo'))
+            ->where('forms.entry.formComponent', 'entry-publish-form')
+            ->where('forms.entry.formComponentProps.initialValues', 'values')
+            ->where('forms.entry.formStackSize', null)
+            ->has('forms.entry', 3)
+            ->where('forms.term.formComponent', 'term-publish-form')
+            ->where('forms.term.formComponentProps.initialValues', 'values')
+            ->where('forms.term.formStackSize', null)
+            ->has('forms.term', 3)
+            ->has('forms', 2)
             ->where('results', null)
             ->where('batches', []));
 });
@@ -209,7 +221,7 @@ it('lists the matches of the search by item, with the context of each one', func
     $ids = searchReplacePageIds('team');
 
     $this->actingAs(SearchReplaceFixtures::superUser())
-        ->get(SearchReplaceFixtures::cpUrl('utilities.search-replace', ['search' => 'team']))
+        ->get(SearchReplaceFixtures::cpUrl('search-replace.index', ['search' => 'team']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('search-replace::Index')
@@ -316,7 +328,7 @@ it('searches with match case', function (): void {
     SearchReplaceFixtures::entry('ueber-uns', ['title' => 'Unser Team', 'lead' => 'Das team']);
 
     $this->actingAs(SearchReplaceFixtures::superUser())
-        ->get(SearchReplaceFixtures::cpUrl('utilities.search-replace', ['search' => 'team', 'match_case' => 1]))
+        ->get(SearchReplaceFixtures::cpUrl('search-replace.index', ['search' => 'team', 'match_case' => 1]))
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('matchCase', true)
             ->has('results.items', 1)
@@ -328,7 +340,7 @@ it('keeps the spaces a search starts or ends with, which the control panel trims
     SearchReplaceFixtures::entry('ueber-uns', ['title' => 'Das  Team']);
 
     $this->actingAs(SearchReplaceFixtures::superUser())
-        ->get(SearchReplaceFixtures::cpUrl('utilities.search-replace').'?search=%20%20')
+        ->get(SearchReplaceFixtures::cpUrl('search-replace.index').'?search=%20%20')
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('search', '  ')
             ->where('results.items.0.occurrences.0.before', 'Das')
@@ -344,7 +356,7 @@ it('searches only when the page asks for the results, not when it reloads the ba
     $this->instance(Searcher::class, $searcher);
 
     $this->actingAs(SearchReplaceFixtures::superUser())
-        ->get(SearchReplaceFixtures::cpUrl('utilities.search-replace', ['search' => 'team']))
+        ->get(SearchReplaceFixtures::cpUrl('search-replace.index', ['search' => 'team']))
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->has('results.items', 1)
             ->reloadOnly('batches', fn (AssertableInertia $reload): AssertableInertia => $reload
@@ -356,7 +368,7 @@ it('treats :dataset as no search', function (string $query): void {
     SearchReplaceFixtures::entry('ueber-uns', ['title' => 'Team']);
 
     $this->actingAs(SearchReplaceFixtures::superUser())
-        ->get(SearchReplaceFixtures::cpUrl('utilities.search-replace').$query)
+        ->get(SearchReplaceFixtures::cpUrl('search-replace.index').$query)
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('search', '')
@@ -383,12 +395,12 @@ it('tells the page that the search found more matches than it lists', function (
         ->and(data_get($props, 'results.items.0.occurrences'))->toHaveCount(500);
 });
 
-it('lists only the items the user may edit, for a user with the access search_replace utility permission', function (): void {
+it('lists only the items the user may edit, for a user with the use search replace permission', function (): void {
     SearchReplaceFixtures::entry('ueber-uns', ['title' => 'Team']);
     SearchReplaceFixtures::entry('news-1', ['title' => 'Team'], collection: 'news');
 
-    $this->actingAs(SearchReplaceFixtures::userWith('access search_replace utility', 'access de site', 'edit pages entries'))
-        ->get(SearchReplaceFixtures::cpUrl('utilities.search-replace', ['search' => 'team']))
+    $this->actingAs(SearchReplaceFixtures::userWith('use search replace', 'access de site', 'edit pages entries'))
+        ->get(SearchReplaceFixtures::cpUrl('search-replace.index', ['search' => 'team']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('search-replace::Index')
@@ -396,9 +408,9 @@ it('lists only the items the user may edit, for a user with the access search_re
             ->where('results.items.0.editUrl', SearchReplaceFixtures::cpUrl('collections.entries.edit', ['pages', 'ueber-uns'])));
 });
 
-it('forbids the utility without the access search_replace utility permission', function (): void {
+it('forbids the page without the use search replace permission', function (): void {
     $this->actingAs(SearchReplaceFixtures::userWith('access de site', 'edit pages entries'))
-        ->getJson(SearchReplaceFixtures::cpUrl('utilities.search-replace', ['search' => 'team']))
+        ->getJson(SearchReplaceFixtures::cpUrl('search-replace.index', ['search' => 'team']))
         ->assertForbidden();
 });
 
