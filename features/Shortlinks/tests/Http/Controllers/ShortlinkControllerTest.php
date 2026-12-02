@@ -220,7 +220,8 @@ it('shows the form to create a shortlink with the blueprint defaults and an edit
             ->where('blueprint.tabs.0.sections.0.fields.1.handle', 'slug')
             ->where('blueprint.tabs.0.sections.0.fields.1.visibility', 'visible')
             ->where('blueprint.tabs.1.sections.0.fields.1.handle', 'qr_code')
-            ->where('blueprint.tabs.1.sections.0.fields.1.html', fn (string $html): bool => str_contains($html, '<p>The QR code appears after saving.</p>'))
+            ->where('blueprint.tabs.1.sections.0.fields.1.type', 'shortlink_qr_code')
+            ->missing('blueprint.tabs.1.sections.0.fields.1.qr_url')
             ->where('values.slug', null)
             ->where('values.utm', false)
             ->where('values.enabled', true)
@@ -296,7 +297,6 @@ it('rejects the slug of another shortlink', function (): void {
 
 it('shows the form to edit a shortlink with its values, a read-only slug and its QR code', function (): void {
     resolve(ShortlinkRepository::class)->save(new Shortlink(slug: 'sale', destination: '/kontakt', description: 'Flyer', enabled: false));
-    $download = ShortlinkFixtures::cpUrl('shortlinks.qr', 'sale');
 
     $this->actingAs(ShortlinkFixtures::superUser())
         ->get(ShortlinkFixtures::cpUrl('shortlinks.edit', 'sale'))
@@ -309,8 +309,9 @@ it('shows the form to edit a shortlink with its values, a read-only slug and its
             ->where('blueprint.tabs.0.sections.0.fields.1.handle', 'slug')
             ->where('blueprint.tabs.0.sections.0.fields.1.visibility', 'read_only')
             ->where('blueprint.tabs.1.sections.0.fields.1.handle', 'qr_code')
-            ->where('blueprint.tabs.1.sections.0.fields.1.html', fn (string $html): bool => str_contains($html, '<img src="'.$download.'" alt="QR code of '.url('s/sale').'">')
-                && str_contains($html, '<a href="'.$download.'" class="underline">Download QR code</a>'))
+            ->where('blueprint.tabs.1.sections.0.fields.1.type', 'shortlink_qr_code')
+            ->where('blueprint.tabs.1.sections.0.fields.1.qr_url', ShortlinkFixtures::cpUrl('shortlinks.qr', 'sale'))
+            ->where('blueprint.tabs.1.sections.0.fields.1.url', url('s/sale'))
             ->where('values.slug', 'sale')
             ->where('values.destination', '/kontakt')
             ->where('values.description', 'Flyer')
@@ -332,14 +333,11 @@ it('shows the forms in :dataset, the language of the user', function (string $lo
     $this->actingAs($user)
         ->get(ShortlinkFixtures::cpUrl('shortlinks.create'))
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('title', 'Shortlink erstellen')
-            ->where('blueprint.tabs.1.sections.0.fields.1.html', fn (string $html): bool => trim($html) === '<p>Der QR-Code erscheint nach dem Speichern.</p>'));
+            ->where('title', 'Shortlink erstellen'));
 
     $this->get(ShortlinkFixtures::cpUrl('shortlinks.edit', 'sale'))
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('title', 'Shortlink bearbeiten')
-            ->where('blueprint.tabs.1.sections.0.fields.1.html', fn (string $html): bool => str_contains($html, 'alt="QR-Code von '.url('s/sale').'"')
-                && str_contains($html, '>QR-Code herunterladen</a>')));
+            ->where('title', 'Shortlink bearbeiten'));
 })->with(['German' => 'de', 'Swiss German' => 'de_CH']);
 
 it('updates a shortlink and keeps its slug', function (): void {

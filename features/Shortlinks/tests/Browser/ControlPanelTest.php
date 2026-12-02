@@ -37,7 +37,8 @@ it('lists the shortlinks and opens one in the form with its QR code', function (
         ->assertPathIs('/cp/shortlinks/sale/edit')
         ->assertValue('slug', 'sale')
         ->assertAttributeContains('img[alt^="QR code of"]', 'src', '/cp/shortlinks/sale/qr')
-        ->assertPresent('a[href$="/cp/shortlinks/sale/qr"]');
+        ->assertPresent('a[href$="/cp/shortlinks/sale/qr"]')
+        ->assertSee('Download QR code');
 });
 
 it('creates a shortlink through the form', function (): void {

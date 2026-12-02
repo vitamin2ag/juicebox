@@ -62,7 +62,7 @@ class ShortlinkController extends CpController
     {
         $this->authorize('create shortlinks');
 
-        return $this->form($this->createBlueprint(), __('Create Shortlink'), route('statamic.cp.shortlinks.store'), 'POST');
+        return $this->form($this->blueprint(), __('Create Shortlink'), route('statamic.cp.shortlinks.store'), 'POST');
     }
 
     /**
@@ -193,19 +193,17 @@ class ShortlinkController extends CpController
         return $this->shortlinks->find($slug) ?? abort(404);
     }
 
-    private function createBlueprint(): Blueprint
-    {
-        $blueprint = $this->blueprint();
-        $blueprint->ensureFieldHasConfig('qr_code', ['html' => $this->qrCodeHtml(null)]);
-
-        return $blueprint;
-    }
-
+    /**
+     * The sidebar shows the QR code of a saved shortlink, and a note until the first save.
+     */
     private function editBlueprint(Shortlink $shortlink): Blueprint
     {
         $blueprint = $this->blueprint();
         $blueprint->ensureFieldHasConfig('slug', ['visibility' => 'read_only']);
-        $blueprint->ensureFieldHasConfig('qr_code', ['html' => $this->qrCodeHtml($shortlink)]);
+        $blueprint->ensureFieldHasConfig('qr_code', [
+            'qr_url' => route('statamic.cp.shortlinks.qr', $shortlink->slug()),
+            'url' => $shortlink->url(),
+        ]);
 
         return $blueprint;
     }
@@ -219,14 +217,6 @@ class ShortlinkController extends CpController
         $blueprint->removeField('slug');
 
         return $blueprint;
-    }
-
-    /**
-     * The sidebar shows the QR code of a saved shortlink, and a note until the first save.
-     */
-    private function qrCodeHtml(?Shortlink $shortlink): string
-    {
-        return view('shortlinks::qr', ['shortlink' => $shortlink])->render();
     }
 
     private function blueprint(): Blueprint
