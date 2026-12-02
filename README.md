@@ -20,6 +20,7 @@ composer dump-autoload
 
 ## Features
 
+- [AI Content](docs/features/ai-content.md): generates the content of text, textarea, Markdown and Bard fields with the Laravel AI SDK.
 - [Dead Links](docs/features/dead-links.md): checks the links in the content every night and lists the broken ones in the control panel.
 - [Redirects](docs/features/redirects.md): redirects requests that would otherwise return a 404 to a new URL.
 - [Search & Replace](docs/features/search-replace.md): finds a term in the text of the content and replaces the selected matches through the scheduler.
