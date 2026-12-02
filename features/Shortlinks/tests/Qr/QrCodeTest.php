@@ -16,6 +16,11 @@ it('draws a QR code as an SVG document of 400 by 400 pixels', function (): void 
         ->and($svg->documentElement?->getAttribute('height'))->toBe('400');
 });
 
+it('draws a QR code as a PNG image of 1000 by 1000 pixels', function (): void {
+    expect(getimagesizefromstring(new QrCode()->png('https://www.example.ch/s/sale')))
+        ->toMatchArray([0 => 1000, 1 => 1000, 'mime' => 'image/png']);
+});
+
 it('draws the same QR code for the same text', function (): void {
     expect(new QrCode()->svg('https://www.example.ch/s/sale'))->toBe(new QrCode()->svg('https://www.example.ch/s/sale'));
 });

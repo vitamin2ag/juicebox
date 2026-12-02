@@ -36,8 +36,9 @@ it('lists the shortlinks and opens one in the form with its QR code', function (
         ->click('sale')
         ->assertPathIs('/cp/shortlinks/sale/edit')
         ->assertValue('slug', 'sale')
-        ->assertAttributeContains('img[alt^="QR code of"]', 'src', 'data:image/svg+xml;base64,')
-        ->assertPresent('a[href$="/cp/shortlinks/sale/qr"]');
+        ->assertAttributeContains('img[alt^="QR code of"]', 'src', '/cp/shortlinks/sale/qr/svg')
+        ->assertPresent('a[href$="/cp/shortlinks/sale/qr/svg"][aria-label="Download QR code as SVG"]')
+        ->assertPresent('a[href$="/cp/shortlinks/sale/qr/png"][aria-label="Download QR code as PNG"]');
 });
 
 it('creates a shortlink through the form', function (): void {
@@ -85,3 +86,17 @@ it('edits the entry a shortlink points to in a stack and shows its new title', f
         ->assertPathIs('/cp/shortlinks')
         ->assertSee('Unser Team');
 });
+
+it('lets a user who may edit select rows, and a user who may only view not', function (string $permission, bool $selectable): void {
+    resolve(ShortlinkRepository::class)->save(new Shortlink(slug: 'sale', destination: '/angebot'));
+    // The beforeEach hook created a super user already, and a second user needs Statamic Pro.
+    config(['statamic.editions.pro' => true]);
+    $this->actingAs(ShortlinkFixtures::userWith('view shortlinks', $permission));
+
+    $page = visit(ShortlinkFixtures::cpUrl('shortlinks.index'))->assertSee('/s/sale');
+
+    $selectable ? $page->assertPresent('[role="checkbox"], input[type="checkbox"]') : $page->assertMissing('[role="checkbox"], input[type="checkbox"]');
+})->with([
+    'edit' => ['edit shortlinks', true],
+    'view' => ['view shortlinks', false],
+]);

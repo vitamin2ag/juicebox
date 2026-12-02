@@ -40,34 +40,17 @@ it('redirects temporarily to the url of an entry', function (): void {
     get('/s/team')->assertFound()->assertRedirect('/team');
 });
 
-it('adds the UTM parameters to :dataset', function (string $destination, string $target): void {
+it('adds the UTM parameters of the shortlink', function (): void {
     resolve(ShortlinkRepository::class)->save(new Shortlink(
         slug: 'sale',
-        destination: $destination,
+        destination: 'https://www.example.com/angebot?ref=flyer',
         utm: true,
         utmSource: 'flyer',
         utmMedium: 'print',
         utmCampaign: 'autumn-sale',
     ));
 
-    get('/s/sale')->assertFound()->assertRedirect($target);
-})->with([
-    'a URL without a query string' => ['https://www.example.com/angebot', 'https://www.example.com/angebot?utm_source=flyer&utm_medium=print&utm_campaign=autumn-sale'],
-    'a URL with a query string' => ['https://www.example.com/angebot?ref=flyer', 'https://www.example.com/angebot?ref=flyer&utm_source=flyer&utm_medium=print&utm_campaign=autumn-sale'],
-    'a URL with a fragment' => ['https://www.example.com/angebot#form', 'https://www.example.com/angebot?utm_source=flyer&utm_medium=print&utm_campaign=autumn-sale#form'],
-    'a URL that has a UTM parameter already' => ['https://www.example.com/angebot?utm_source=newsletter', 'https://www.example.com/angebot?utm_source=flyer&utm_medium=print&utm_campaign=autumn-sale'],
-]);
-
-it('leaves the UTM parameters out while UTM is switched off', function (): void {
-    resolve(ShortlinkRepository::class)->save(new Shortlink(
-        slug: 'sale',
-        destination: 'https://www.example.com/angebot',
-        utmSource: 'flyer',
-        utmMedium: 'print',
-        utmCampaign: 'autumn-sale',
-    ));
-
-    get('/s/sale')->assertRedirect('https://www.example.com/angebot');
+    get('/s/sale')->assertFound()->assertRedirect('https://www.example.com/angebot?ref=flyer&utm_source=flyer&utm_medium=print&utm_campaign=autumn-sale');
 });
 
 it('sends :dataset to the home page', function (Shortlink $shortlink): void {

@@ -12,6 +12,7 @@ interface Row {
     url: string;
     edit_url: string;
     qr_url: string;
+    qr_png_url: string;
     destination_entry: { title: string; edit_url: string; status: string } | null;
 }
 
@@ -55,7 +56,7 @@ const editingEntry = ref<Row['destination_entry']>(null);
             :allow-presets="false"
             :allow-select-all-matching="false"
             push-query
-            :allow-bulk-actions="can('delete shortlinks')"
+            :allow-bulk-actions="can('edit shortlinks')"
             :action-url="actionUrl"
         >
             <template #cell-slug="{ row: shortlink }">
@@ -91,7 +92,18 @@ const editingEntry = ref<Row['destination_entry']>(null);
             </template>
             <template #prepended-row-actions="{ row: shortlink }">
                 <DropdownItem v-if="can('edit shortlinks')" :text="__('Edit')" icon="edit" :href="shortlink.edit_url" />
-                <DropdownItem :text="__('Download QR code')" icon="download" as="a" :href="shortlink.qr_url" />
+                <DropdownItem
+                    :text="__('Download QR code as :format', { format: 'SVG' })"
+                    icon="download"
+                    as="a"
+                    :href="shortlink.qr_url"
+                />
+                <DropdownItem
+                    :text="__('Download QR code as :format', { format: 'PNG' })"
+                    icon="download"
+                    as="a"
+                    :href="shortlink.qr_png_url"
+                />
             </template>
         </Listing>
 

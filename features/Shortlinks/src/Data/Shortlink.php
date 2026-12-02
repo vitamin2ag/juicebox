@@ -11,7 +11,6 @@ use Statamic\Data\ExistsAsFile;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as Entries;
 use Statamic\Facades\Site as Sites;
-use Statamic\Facades\URL;
 use Vitamin2\Juicebox\Features\Shortlinks\Stache\ShortlinkStore;
 
 class Shortlink
@@ -30,13 +29,40 @@ class Shortlink
     ) {}
 
     /**
+     * Reads the values of a shortlink file or of the form. Anything but a string is no value, and so is a blank string.
+     *
+     * @param  array<mixed>  $data
+     */
+    public static function fromArray(string $slug, array $data): self
+    {
+        return new self(
+            slug: $slug,
+            destination: self::text($data, 'destination'),
+            description: self::text($data, 'description'),
+            utm: filter_var($data['utm'] ?? false, FILTER_VALIDATE_BOOL),
+            utmSource: self::text($data, 'utm_source'),
+            utmMedium: self::text($data, 'utm_medium'),
+            utmCampaign: self::text($data, 'utm_campaign'),
+            enabled: filter_var($data['enabled'] ?? false, FILTER_VALIDATE_BOOL),
+        );
+    }
+
+    /**
      * The entry an `entry::<id>` destination points to, or null for any other destination and for a missing entry.
      */
     public static function entryOf(?string $destination): ?Entry
     {
-        return $destination !== null && str_starts_with($destination, 'entry::')
-            ? Entries::find(Str::after($destination, 'entry::'))
-            : null;
+        return self::isEntry($destination) ? Entries::find(Str::after($destination, 'entry::')) : null;
+    }
+
+    /**
+     * The route answers at the root of every domain, so the path of the default site is dropped.
+     */
+    public static function urlOf(string $slug): string
+    {
+        return Uri::of(Sites::default()->absoluteUrl())
+            ->withPath("s/{$slug}")
+            ->value();
     }
 
     /**
@@ -87,27 +113,47 @@ class Shortlink
         return $this->enabled;
     }
 
-    public function withValues(?string $destination, ?string $description, bool $utm, ?string $utmSource, ?string $utmMedium, ?string $utmCampaign, bool $enabled): self
+    public function withEnabled(bool $enabled): self
     {
-        return clone ($this, [
-            'destination' => $destination,
-            'description' => $description,
-            'utm' => $utm,
-            'utmSource' => $utmSource,
-            'utmMedium' => $utmMedium,
-            'utmCampaign' => $utmCampaign,
-            'enabled' => $enabled,
-        ]);
+        return clone ($this, ['enabled' => $enabled]);
     }
 
     /**
-     * The route answers at the root of every domain, so the path of the default site is dropped.
+     * Where the short URL leads: the destination, with the entry resolved to its URL and the UTM parameters added
+     * when they are on. Null when the entry no longer exists or there is no destination. The destination's own
+     * query parameters and fragment stay, and a UTM parameter it already has is replaced.
      */
+    public function targetUrl(): ?string
+    {
+        $url = self::isEntry($this->destination) ? self::entryOf($this->destination)?->absoluteUrl() : $this->destination;
+
+        if ($url === null || ! $this->utm) {
+            return $url;
+        }
+
+        return Uri::of($url)
+            ->withQuery([
+                'utm_source' => $this->utmSource,
+                'utm_medium' => $this->utmMedium,
+                'utm_campaign' => $this->utmCampaign,
+            ])
+            ->value();
+    }
+
     public function url(): string
     {
-        return Uri::of(URL::makeAbsolute(Sites::default()->url()))
-            ->withPath("s/{$this->slug}")
-            ->value();
+        return self::urlOf($this->slug);
+    }
+
+    /**
+     * The row of the list in the `listing_row` Stache index (Statamic finds it by this method name), so the
+     * list reads one index instead of every shortlink.
+     *
+     * @return array<string, mixed>
+     */
+    public function listingRow(): array
+    {
+        return ['id' => $this->id(), 'slug' => $this->slug, ...$this->fileData()];
     }
 
     #[Override]
@@ -132,5 +178,23 @@ class Shortlink
             'utm_campaign' => $this->utmCampaign,
             'enabled' => $this->enabled,
         ];
+    }
+
+    /**
+     * @phpstan-assert-if-true string $destination
+     */
+    private static function isEntry(?string $destination): bool
+    {
+        return $destination !== null && str_starts_with($destination, 'entry::');
+    }
+
+    /**
+     * @param  array<mixed>  $data
+     */
+    private static function text(array $data, string $key): ?string
+    {
+        $value = $data[$key] ?? null;
+
+        return is_string($value) && $value !== '' ? $value : null;
     }
 }

@@ -121,7 +121,8 @@ it('lists the shortlinks as JSON with their fields and links', function (): void
             'enabled' => true,
             'url' => url('s/sale'),
             'edit_url' => ShortlinkFixtures::cpUrl('shortlinks.edit', 'sale'),
-            'qr_url' => ShortlinkFixtures::cpUrl('shortlinks.qr', 'sale'),
+            'qr_url' => ShortlinkFixtures::cpUrl('shortlinks.qr', ['slug' => 'sale', 'format' => 'svg']),
+            'qr_png_url' => ShortlinkFixtures::cpUrl('shortlinks.qr', ['slug' => 'sale', 'format' => 'png']),
             'destination_entry' => null,
         ])
         ->assertJsonPath('meta.total', 1)
@@ -220,7 +221,9 @@ it('shows the form to create a shortlink with the blueprint defaults and an edit
             ->where('blueprint.tabs.0.sections.0.fields.1.handle', 'slug')
             ->where('blueprint.tabs.0.sections.0.fields.1.visibility', 'visible')
             ->where('blueprint.tabs.1.sections.0.fields.1.handle', 'qr_code')
-            ->where('blueprint.tabs.1.sections.0.fields.1.html', '<p>The QR code appears after saving.</p>')
+            ->where('blueprint.tabs.1.sections.0.fields.1.type', 'shortlink_qr_code')
+            ->missing('blueprint.tabs.1.sections.0.fields.1.qr_url')
+            ->missing('blueprint.tabs.1.sections.0.fields.1.qr_png_url')
             ->where('values.slug', null)
             ->where('values.utm', false)
             ->where('values.enabled', true)
@@ -296,8 +299,6 @@ it('rejects the slug of another shortlink', function (): void {
 
 it('shows the form to edit a shortlink with its values, a read-only slug and its QR code', function (): void {
     resolve(ShortlinkRepository::class)->save(new Shortlink(slug: 'sale', destination: '/kontakt', description: 'Flyer', enabled: false));
-    $svg = base64_encode(new QrCode()->svg(url('s/sale')));
-    $download = ShortlinkFixtures::cpUrl('shortlinks.qr', 'sale');
 
     $this->actingAs(ShortlinkFixtures::superUser())
         ->get(ShortlinkFixtures::cpUrl('shortlinks.edit', 'sale'))
@@ -310,7 +311,10 @@ it('shows the form to edit a shortlink with its values, a read-only slug and its
             ->where('blueprint.tabs.0.sections.0.fields.1.handle', 'slug')
             ->where('blueprint.tabs.0.sections.0.fields.1.visibility', 'read_only')
             ->where('blueprint.tabs.1.sections.0.fields.1.handle', 'qr_code')
-            ->where('blueprint.tabs.1.sections.0.fields.1.html', '<img src="data:image/svg+xml;base64,'.$svg.'" alt="QR code of '.url('s/sale').'"><p><a href="'.$download.'" class="underline">Download QR code</a></p>')
+            ->where('blueprint.tabs.1.sections.0.fields.1.type', 'shortlink_qr_code')
+            ->where('blueprint.tabs.1.sections.0.fields.1.qr_url', ShortlinkFixtures::cpUrl('shortlinks.qr', ['slug' => 'sale', 'format' => 'svg']))
+            ->where('blueprint.tabs.1.sections.0.fields.1.qr_png_url', ShortlinkFixtures::cpUrl('shortlinks.qr', ['slug' => 'sale', 'format' => 'png']))
+            ->where('blueprint.tabs.1.sections.0.fields.1.url', url('s/sale'))
             ->where('values.slug', 'sale')
             ->where('values.destination', '/kontakt')
             ->where('values.description', 'Flyer')
@@ -332,14 +336,11 @@ it('shows the forms in :dataset, the language of the user', function (string $lo
     $this->actingAs($user)
         ->get(ShortlinkFixtures::cpUrl('shortlinks.create'))
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('title', 'Shortlink erstellen')
-            ->where('blueprint.tabs.1.sections.0.fields.1.html', '<p>Der QR-Code erscheint nach dem Speichern.</p>'));
+            ->where('title', 'Shortlink erstellen'));
 
     $this->get(ShortlinkFixtures::cpUrl('shortlinks.edit', 'sale'))
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('title', 'Shortlink bearbeiten')
-            ->where('blueprint.tabs.1.sections.0.fields.1.html', fn (string $html): bool => str_contains($html, 'alt="QR-Code von '.url('s/sale').'"')
-                && str_contains($html, '>QR-Code herunterladen</a>')));
+            ->where('title', 'Shortlink bearbeiten'));
 })->with(['German' => 'de', 'Swiss German' => 'de_CH']);
 
 it('updates a shortlink and keeps its slug', function (): void {
@@ -381,28 +382,49 @@ it('downloads the QR code of the short URL as qr-<slug>.svg', function (): void 
     resolve(ShortlinkRepository::class)->save(new Shortlink(slug: 'sale', destination: '/kontakt'));
 
     $response = $this->actingAs(ShortlinkFixtures::superUser())
-        ->get(ShortlinkFixtures::cpUrl('shortlinks.qr', 'sale'))
+        ->get(ShortlinkFixtures::cpUrl('shortlinks.qr', ['slug' => 'sale', 'format' => 'svg']))
         ->assertOk()
         ->assertHeader('Content-Type', 'image/svg+xml')
-        ->assertHeader('Content-Disposition', 'attachment; filename="qr-sale.svg"');
+        ->assertDownload('qr-sale.svg');
 
     expect($response->getContent())->toBe(new QrCode()->svg(url('s/sale')));
 });
 
-it('answers :dataset for an unknown shortlink with 404', function (string $method, string $route): void {
+it('downloads the QR code of the short URL as qr-<slug>.png', function (): void {
+    resolve(ShortlinkRepository::class)->save(new Shortlink(slug: 'sale', destination: '/kontakt'));
+
+    $response = $this->actingAs(ShortlinkFixtures::superUser())
+        ->get(ShortlinkFixtures::cpUrl('shortlinks.qr', ['slug' => 'sale', 'format' => 'png']))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/png')
+        ->assertDownload('qr-sale.png');
+
+    expect($response->getContent())->toBe(new QrCode()->png(url('s/sale')));
+});
+
+it('answers a QR code in another format with 404', function (): void {
+    resolve(ShortlinkRepository::class)->save(new Shortlink(slug: 'sale', destination: '/kontakt'));
+
     $this->actingAs(ShortlinkFixtures::superUser())
-        ->json($method, ShortlinkFixtures::cpUrl($route, 'unknown'), shortlinkForm())
+        ->get(ShortlinkFixtures::cpUrl('shortlinks.index').'/sale/qr/gif')
+        ->assertNotFound();
+});
+
+/** @param array<string, string> $parameters */
+it('answers :dataset for an unknown shortlink with 404', function (string $method, string $route, array $parameters = []): void {
+    $this->actingAs(ShortlinkFixtures::superUser())
+        ->json($method, ShortlinkFixtures::cpUrl($route, ['slug' => 'unknown', ...$parameters]), shortlinkForm())
         ->assertNotFound();
 })->with([
     'edit' => ['get', 'shortlinks.edit'],
     'update' => ['patch', 'shortlinks.update'],
     'destroy' => ['delete', 'shortlinks.destroy'],
-    'qr' => ['get', 'shortlinks.qr'],
+    'qr' => ['get', 'shortlinks.qr', ['format' => 'svg']],
 ]);
 
 dataset('shortlink actions', [
     'index' => ['get', 'shortlinks.index', 'view shortlinks', 200],
-    'qr' => ['get', 'shortlinks.qr', 'view shortlinks', 200],
+    'qr' => ['get', 'shortlinks.qr', 'view shortlinks', 200, ['format' => 'svg']],
     'create' => ['get', 'shortlinks.create', 'create shortlinks', 200],
     'store' => ['post', 'shortlinks.store', 'create shortlinks', 422],
     'edit' => ['get', 'shortlinks.edit', 'edit shortlinks', 200],
@@ -410,20 +432,22 @@ dataset('shortlink actions', [
     'destroy' => ['delete', 'shortlinks.destroy', 'delete shortlinks', 204],
 ]);
 
-it('allows :dataset with its permission', function (string $method, string $route, string $permission, int $status): void {
+/** @param array<string, string> $parameters */
+it('allows :dataset with its permission', function (string $method, string $route, string $permission, int $status, array $parameters = []): void {
     resolve(ShortlinkRepository::class)->save(new Shortlink(slug: 'existing', destination: '/kontakt'));
 
     $this->actingAs(ShortlinkFixtures::userWith($permission))
-        ->json($method, ShortlinkFixtures::cpUrl($route, ['slug' => 'existing']))
+        ->json($method, ShortlinkFixtures::cpUrl($route, ['slug' => 'existing', ...$parameters]))
         ->assertStatus($status);
 })->with('shortlink actions');
 
-it('forbids :dataset without its permission', function (string $method, string $route, string $permission): void {
+/** @param array<string, string> $parameters */
+it('forbids :dataset without its permission', function (string $method, string $route, string $permission, int $status, array $parameters = []): void {
     resolve(ShortlinkRepository::class)->save(new Shortlink(slug: 'existing', destination: '/kontakt'));
     $others = array_values(array_diff(['view shortlinks', 'edit shortlinks', 'create shortlinks', 'delete shortlinks'], [$permission]));
 
     $this->actingAs(ShortlinkFixtures::userWith(...$others))
-        ->json($method, ShortlinkFixtures::cpUrl($route, ['slug' => 'existing']))
+        ->json($method, ShortlinkFixtures::cpUrl($route, ['slug' => 'existing', ...$parameters]))
         ->assertForbidden();
 
     expect(resolve(ShortlinkRepository::class)->find('existing'))->not->toBeNull();

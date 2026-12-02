@@ -4,34 +4,16 @@ declare(strict_types=1);
 
 namespace Vitamin2\Juicebox\Features\Shortlinks\Actions;
 
-use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Support\Collection;
 use Override;
-use Statamic\Actions\Action;
 use Vitamin2\Juicebox\Features\Shortlinks\Data\Shortlink;
-use Vitamin2\Juicebox\Features\Shortlinks\Stache\ShortlinkRepository;
 
-/**
- * Statamic offers every registered action on every item, so it limits itself to shortlinks.
- */
-class DeleteShortlinks extends Action
+class DeleteShortlinks extends ShortlinkAction
 {
     #[Override]
     public static function title(): string
     {
         return __('Delete');
-    }
-
-    #[Override]
-    public function visibleTo(mixed $item): bool
-    {
-        return $item instanceof Shortlink;
-    }
-
-    #[Override]
-    public function authorize(mixed $user, mixed $item): bool
-    {
-        return $user instanceof Authorizable && $user->can('delete shortlinks');
     }
 
     #[Override]
@@ -71,9 +53,7 @@ class DeleteShortlinks extends Action
     #[Override]
     public function run(mixed $items, mixed $values): array
     {
-        $shortlinks = Collection::wrap($items)
-            ->whereInstanceOf(Shortlink::class)
-            ->each(resolve(ShortlinkRepository::class)->delete(...));
+        $shortlinks = $this->shortlinksOf($items)->each($this->shortlinks()->delete(...));
 
         $slugs = $shortlinks
             ->map(fn (Shortlink $shortlink): string => $shortlink->slug())
@@ -83,5 +63,11 @@ class DeleteShortlinks extends Action
             'message' => trans_choice('Item deleted|Items deleted', $shortlinks->count()),
             'callback' => ['removeFromSelections', $slugs],
         ];
+    }
+
+    #[Override]
+    protected function permission(): string
+    {
+        return 'delete shortlinks';
     }
 }

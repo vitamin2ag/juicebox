@@ -6,6 +6,7 @@ namespace Vitamin2\Juicebox\Features\Shortlinks\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Override;
 use Statamic\Entries\Entry;
@@ -24,10 +25,14 @@ class ShortlinkResource extends JsonResource
     {
         $row = Collection::wrap($this->resource)->all();
 
+        $slug = Arr::string($row, 'slug');
+
         return [
             ...$row,
-            'edit_url' => cp_route('shortlinks.edit', $row['slug']),
-            'qr_url' => cp_route('shortlinks.qr', $row['slug']),
+            'url' => Shortlink::urlOf($slug),
+            'edit_url' => cp_route('shortlinks.edit', $slug),
+            'qr_url' => cp_route('shortlinks.qr', ['slug' => $slug, 'format' => 'svg']),
+            'qr_png_url' => cp_route('shortlinks.qr', ['slug' => $slug, 'format' => 'png']),
             'destination_entry' => $this->entry($row['destination'] ?? null),
         ];
     }

@@ -8,18 +8,17 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Fluent;
 use Inertia\Inertia;
 use Inertia\Response;
 use Statamic\CP\PublishForm;
-use Statamic\Data\DataCollection;
 use Statamic\Facades\Blueprint as Blueprints;
 use Statamic\Fields\Blueprint;
 use Statamic\Http\Controllers\CP\CpController;
 use Statamic\Http\Requests\FilteredRequest;
-use Statamic\Query\ItemQueryBuilder;
 use Statamic\Statamic;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use UnexpectedValueException;
 use Vitamin2\Juicebox\Features\Shortlinks\Data\Shortlink;
 use Vitamin2\Juicebox\Features\Shortlinks\Http\EntryForm;
@@ -31,8 +30,11 @@ use Vitamin2\Juicebox\Features\Shortlinks\Stache\ShortlinkRepository;
 
 class ShortlinkController extends CpController
 {
-    public function __construct(Request $request, private readonly ShortlinkRepository $shortlinks, private readonly QrCode $qrCode)
-    {
+    public function __construct(
+        Request $request,
+        private readonly ShortlinkRepository $shortlinks,
+        private readonly QrCode $qrCode,
+    ) {
         parent::__construct($request);
     }
 
@@ -48,7 +50,7 @@ class ShortlinkController extends CpController
         }
 
         return Inertia::render('shortlinks::Index', [
-            'hasShortlinks' => $this->shortlinks->all()->isNotEmpty(),
+            'hasShortlinks' => $this->shortlinks->hasAny(),
             'listingUrl' => cp_route('shortlinks.index'),
             'createUrl' => cp_route('shortlinks.create'),
             'actionUrl' => cp_route('shortlinks.actions.run'),
@@ -60,10 +62,7 @@ class ShortlinkController extends CpController
     {
         $this->authorize('create shortlinks');
 
-        $blueprint = $this->blueprint();
-        $blueprint->ensureFieldHasConfig('qr_code', ['html' => '<p>'.e(__('The QR code appears after saving.')).'</p>']);
-
-        return $this->form($blueprint, __('Create Shortlink'), route('statamic.cp.shortlinks.store'), 'POST');
+        return $this->form($this->blueprint(), __('Create Shortlink'), route('statamic.cp.shortlinks.store'), 'POST');
     }
 
     /**
@@ -74,7 +73,7 @@ class ShortlinkController extends CpController
         $this->authorize('create shortlinks');
 
         $values = $this->values($this->blueprint(), ['slug' => [new UniqueSlug($this->shortlinks)]]);
-        $shortlink = $this->save(new Shortlink(slug: $values->string('slug')->value()), $values);
+        $shortlink = $this->save(Arr::string($values, 'slug'), $values);
 
         return ['redirect' => cp_route('shortlinks.edit', $shortlink->slug())];
     }
@@ -84,11 +83,8 @@ class ShortlinkController extends CpController
         $this->authorize('edit shortlinks');
 
         $shortlink = $this->find($slug);
-        $blueprint = $this->blueprint();
-        $blueprint->ensureFieldHasConfig('slug', ['visibility' => 'read_only']);
-        $blueprint->ensureFieldHasConfig('qr_code', ['html' => $this->qrCodeHtml($shortlink)]);
 
-        return $this->form($blueprint, __('Edit Shortlink'), route('statamic.cp.shortlinks.update', $slug), 'PATCH')
+        return $this->form($this->editBlueprint($shortlink), __('Edit Shortlink'), route('statamic.cp.shortlinks.update', $slug), 'PATCH')
             ->values(['slug' => $shortlink->slug(), ...$shortlink->fileData()]);
     }
 
@@ -99,11 +95,9 @@ class ShortlinkController extends CpController
     {
         $this->authorize('edit shortlinks');
 
-        $shortlink = $this->find($slug);
-        $blueprint = $this->blueprint();
-        $blueprint->removeField('slug');
+        $this->find($slug);
 
-        $this->save($shortlink, $this->values($blueprint));
+        $this->save($slug, $this->values($this->updateBlueprint()));
 
         return response()->noContent();
     }
@@ -117,15 +111,23 @@ class ShortlinkController extends CpController
         return response()->noContent();
     }
 
-    public function qr(string $slug): HttpResponse
+    /**
+     * The route allows only `svg` and `png` as the format.
+     */
+    public function qr(string $slug, string $format): HttpResponse
     {
         $this->authorize('view shortlinks');
 
-        $shortlink = $this->find($slug);
+        $url = $this->find($slug)->url();
 
-        return response()->make($this->qrCode->svg($shortlink->url()), headers: [
-            'Content-Type' => 'image/svg+xml',
-            'Content-Disposition' => "attachment; filename=\"qr-{$shortlink->slug()}.svg\"",
+        [$image, $type] = match ($format) {
+            'png' => [$this->qrCode->png($url), 'image/png'],
+            default => [$this->qrCode->svg($url), 'image/svg+xml'],
+        };
+
+        return response()->make($image, headers: [
+            'Content-Type' => $type,
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, "qr-{$slug}.{$format}"),
         ]);
     }
 
@@ -142,44 +144,23 @@ class ShortlinkController extends CpController
     }
 
     /**
-     * The SVG goes in as an image, so it keeps its XML declaration and scales to the sidebar.
-     */
-    private function qrCodeHtml(Shortlink $shortlink): string
-    {
-        $svg = base64_encode($this->qrCode->svg($shortlink->url()));
-        $alt = e(__('QR code of :url', ['url' => $shortlink->url()]));
-        $download = e(route('statamic.cp.shortlinks.qr', $shortlink->slug()));
-        $text = e(__('Download QR code'));
-
-        return "<img src=\"data:image/svg+xml;base64,{$svg}\" alt=\"{$alt}\"><p><a href=\"{$download}\" class=\"underline\">{$text}</a></p>";
-    }
-
-    /**
      * @param  array<string, array<int, ValidationRule>>  $rules
-     * @return Fluent<array-key, mixed>
+     * @return array<mixed>
      */
-    private function values(Blueprint $blueprint, array $rules = []): Fluent
+    private function values(Blueprint $blueprint, array $rules = []): array
     {
         $fields = $blueprint->fields()->addValues($this->request->all());
         $fields->validate(['destination' => [new ValidDestination], ...$rules]);
 
-        return new Fluent($fields->process()->values()->all());
+        return $fields->process()->values()->all();
     }
 
     /**
-     * @param  Fluent<array-key, mixed>  $values
+     * @param  array<mixed>  $values
      */
-    private function save(Shortlink $shortlink, Fluent $values): Shortlink
+    private function save(string $slug, array $values): Shortlink
     {
-        $shortlink = $shortlink->withValues(
-            destination: $this->optional($values, 'destination'),
-            description: $this->optional($values, 'description'),
-            utm: $values->boolean('utm'),
-            utmSource: $this->optional($values, 'utm_source'),
-            utmMedium: $this->optional($values, 'utm_medium'),
-            utmCampaign: $this->optional($values, 'utm_campaign'),
-            enabled: $values->boolean('enabled'),
-        );
+        $shortlink = Shortlink::fromArray($slug, $values);
 
         $this->shortlinks->save($shortlink);
 
@@ -188,27 +169,10 @@ class ShortlinkController extends CpController
 
     private function listing(FilteredRequest $request): AnonymousResourceCollection
     {
-        $rows = $this->shortlinks->all()
-            ->map(fn (Shortlink $shortlink): array => [
-                'id' => $shortlink->id(),
-                'slug' => $shortlink->slug(),
-                ...$shortlink->fileData(),
-                'url' => $shortlink->url(),
-            ]);
-
-        $query = new ItemQueryBuilder;
-        $query->withItems(new DataCollection($rows->all()));
         $search = $request->query('search');
         $sort = $request->query('sort');
 
-        if (is_string($search)) {
-            $query->where(function (ItemQueryBuilder $nested) use ($search): void {
-                $nested->where('slug', 'like', "%{$search}%");
-                $nested->orWhere('destination', 'like', "%{$search}%");
-                $nested->orWhere('description', 'like', "%{$search}%");
-            });
-        }
-
+        $query = $this->shortlinks->query(is_string($search) ? $search : null);
         $query->orderBy(is_string($sort) ? $sort : 'slug', $request->query('order') === 'desc' ? 'desc' : 'asc');
 
         $shortlinks = $query->paginate(Statamic::cpPerPage($request->query('perPage')));
@@ -222,14 +186,13 @@ class ShortlinkController extends CpController
      */
     private function columns(): Collection
     {
-        $columns = [
-            'slug' => __('Slug'),
-            'destination' => __('Destination'),
-            'description' => __('Description'),
-        ];
-
-        return collect($columns)
-            ->map(fn (string $label, string $field): array => ['field' => $field, 'label' => $label, 'visible' => true, 'sortable' => true])
+        return collect(['slug' => __('Slug'), 'destination' => __('Destination'), 'description' => __('Description')])
+            ->map(fn (string $label, string $field): array => [
+                'field' => $field,
+                'label' => $label,
+                'visible' => true,
+                'sortable' => true,
+            ])
             ->values();
     }
 
@@ -238,16 +201,35 @@ class ShortlinkController extends CpController
         return $this->shortlinks->find($slug) ?? abort(404);
     }
 
-    private function blueprint(): Blueprint
+    /**
+     * The sidebar shows the QR code of a saved shortlink, and a note until the first save.
+     */
+    private function editBlueprint(Shortlink $shortlink): Blueprint
     {
-        return Blueprints::find('shortlinks::shortlink') ?? throw new UnexpectedValueException('The shortlink blueprint is missing.');
+        $blueprint = $this->blueprint();
+        $blueprint->ensureFieldHasConfig('slug', ['visibility' => 'read_only']);
+        $blueprint->ensureFieldHasConfig('qr_code', [
+            'qr_url' => route('statamic.cp.shortlinks.qr', ['slug' => $shortlink->slug(), 'format' => 'svg']),
+            'qr_png_url' => route('statamic.cp.shortlinks.qr', ['slug' => $shortlink->slug(), 'format' => 'png']),
+            'url' => $shortlink->url(),
+        ]);
+
+        return $blueprint;
     }
 
     /**
-     * @param  Fluent<array-key, mixed>  $values
+     * The slug names the file, so the update does not take it.
      */
-    private function optional(Fluent $values, string $key): ?string
+    private function updateBlueprint(): Blueprint
     {
-        return $values->filled($key) ? $values->string($key)->value() : null;
+        $blueprint = $this->blueprint();
+        $blueprint->removeField('slug');
+
+        return $blueprint;
+    }
+
+    private function blueprint(): Blueprint
+    {
+        return Blueprints::find('shortlinks::shortlink') ?? throw new UnexpectedValueException('The shortlink blueprint is missing.');
     }
 }

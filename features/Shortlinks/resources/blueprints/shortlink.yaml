@@ -82,5 +82,5 @@ tabs:
           -
             handle: qr_code
             field:
-              type: html
+              type: shortlink_qr_code
               display: 'QR code'

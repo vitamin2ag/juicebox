@@ -17,7 +17,7 @@
     "QR code": "QR-Code",
     "The QR code appears after saving.": "Der QR-Code erscheint nach dem Speichern.",
     "QR code of :url": "QR-Code von :url",
-    "Download QR code": "QR-Code herunterladen",
+    "Download QR code as :format": "QR-Code als :format herunterladen",
     "Create Shortlink": "Shortlink erstellen",
     "Edit Shortlink": "Shortlink bearbeiten",
     "Shortlinks lead from a short URL and its QR code to a page.": "Shortlinks führen von einer Kurz-URL und ihrem QR-Code auf eine Seite.",
@@ -28,5 +28,13 @@
     "View Shortlinks": "Shortlinks anzeigen",
     "Edit Shortlinks": "Shortlinks bearbeiten",
     "Create Shortlinks": "Shortlinks erstellen",
-    "Delete Shortlinks": "Shortlinks löschen"
+    "Delete Shortlinks": "Shortlinks löschen",
+    "Enable": "Aktivieren",
+    "Disable": "Deaktivieren",
+    "Enable Shortlink|Enable :count Shortlinks": "Shortlink aktivieren|:count Shortlinks aktivieren",
+    "Disable Shortlink|Disable :count Shortlinks": "Shortlink deaktivieren|:count Shortlinks deaktivieren",
+    "Are you sure you want to enable this shortlink?|Are you sure you want to enable these :count shortlinks?": "Möchtest du diesen Shortlink wirklich aktivieren?|Möchtest du diese :count Shortlinks wirklich aktivieren?",
+    "Are you sure you want to disable this shortlink?|Are you sure you want to disable these :count shortlinks?": "Möchtest du diesen Shortlink wirklich deaktivieren?|Möchtest du diese :count Shortlinks wirklich deaktivieren?",
+    "Shortlink enabled|Shortlinks enabled": "Shortlink aktiviert|Shortlinks aktiviert",
+    "Shortlink disabled|Shortlinks disabled": "Shortlink deaktiviert|Shortlinks deaktiviert"
 }

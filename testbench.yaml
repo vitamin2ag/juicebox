@@ -18,6 +18,8 @@ env:
   # AI Content exists only while OpenAI has a key; this placeholder lets the workbench build and show it. Replace it
   # with a real key (locally, do not commit it) to let the feature generate content.
   - OPENAI_API_KEY=sk-workbench-placeholder
+  # Shortlinks is off by default; the workbench switches it on to try the control panel and /s/{slug}.
+  - JUICEBOX_SHORTLINKS_ENABLED=true
 
 workbench:
   start: '/'
