@@ -1,0 +1,40 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: title
+            field:
+              type: text
+          -
+            handle: link
+            field:
+              type: link
+              display: 'Weiterführender Link'
+  details:
+    display: Details
+    sections:
+      -
+        fields:
+          -
+            handle: body
+            field:
+              type: bard
+              display: Text
+          -
+            handle: sections
+            field:
+              type: replicator
+              display: Abschnitte
+              collapse: true
+              sets:
+                main:
+                  sets:
+                    button:
+                      display: Button
+                      fields:
+                        -
+                          handle: button_link
+                          field:
+                            type: link
