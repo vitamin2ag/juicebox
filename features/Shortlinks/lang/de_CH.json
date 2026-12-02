@@ -17,7 +17,7 @@
     "QR code": "QR-Code",
     "The QR code appears after saving.": "Der QR-Code erscheint nach dem Speichern.",
     "QR code of :url": "QR-Code von :url",
-    "Download QR code": "QR-Code herunterladen",
+    "Download QR code as :format": "QR-Code als :format herunterladen",
     "Create Shortlink": "Shortlink erstellen",
     "Edit Shortlink": "Shortlink bearbeiten",
     "Shortlinks lead from a short URL and its QR code to a page.": "Shortlinks führen von einer Kurz-URL und ihrem QR-Code auf eine Seite.",

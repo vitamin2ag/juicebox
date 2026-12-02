@@ -31,7 +31,8 @@ class ShortlinkResource extends JsonResource
             ...$row,
             'url' => Shortlink::urlOf($slug),
             'edit_url' => cp_route('shortlinks.edit', $slug),
-            'qr_url' => cp_route('shortlinks.qr', $slug),
+            'qr_url' => cp_route('shortlinks.qr', ['slug' => $slug, 'format' => 'svg']),
+            'qr_png_url' => cp_route('shortlinks.qr', ['slug' => $slug, 'format' => 'png']),
             'destination_entry' => $this->entry($row['destination'] ?? null),
         ];
     }

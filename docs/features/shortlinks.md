@@ -32,11 +32,11 @@ The route exists only while the feature is enabled. A project that enables it mu
 
 The short URL of a shortlink is `/s/<slug>` at the root of the default site's domain, without the site's path: a default site at `https://www.example.ch/de/` gives `https://www.example.ch/s/sale`. A relative site URL such as `/` takes the domain of the current request, so give the default site an absolute URL when QR codes made on another domain (staging, say) must point to the live site.
 
-The QR code is an SVG of 400 × 400 pixels, generated on the server. It holds the short URL, not the destination, so a printed code keeps working when the destination changes.
+The QR code is generated on the server, as an SVG of 400 × 400 pixels or a PNG of 1000 × 1000 pixels. The PNG needs PHP's GD extension, which Statamic's default image driver for Glide uses as well. The QR code holds the short URL, not the destination, so a printed code keeps working when the destination changes.
 
 ## Control panel
 
-While the feature is enabled, **Tools > Shortlinks** lists the shortlinks by slug, a page at a time, each with its status, short URL, destination and description. The search finds shortlinks by slug, destination or description, and every column sorts the list. A menu per row edits a shortlink, downloads its QR code as `qr-<slug>.svg`, enables or disables it, or deletes it; select rows to enable, disable or delete several shortlinks at once, as for entries. The header links to the form.
+While the feature is enabled, **Tools > Shortlinks** lists the shortlinks by slug, a page at a time, each with its status, short URL, destination and description. The search finds shortlinks by slug, destination or description, and every column sorts the list. A menu per row edits a shortlink, downloads its QR code as `qr-<slug>.svg` or `qr-<slug>.png`, enables or disables it, or deletes it; select rows to enable, disable or delete several shortlinks at once, as for entries. The header links to the form.
 
 - A destination `entry::<id>` shows the title and status of the entry, which opens the entry in a stack to edit it without leaving the list, or *Missing entry* when the entry no longer exists. The description shows in one line, in full on hover.
 
@@ -44,7 +44,7 @@ While the feature is enabled, **Tools > Shortlinks** lists the shortlinks by slu
 - `destination` is required: an entry, a URL that starts with `http://` or `https://`, or a path of the site such as `/kontakt`.
 - `slug` is required and unique, and holds only lowercase letters, numbers and hyphens (`autumn-sale`). Printed QR codes hold it, so it cannot be changed after saving: the form shows it read-only and an update ignores it. A deleted shortlink sends its QR codes to the home page.
 - The UTM fields show, and are required, only while `utm` is on.
-- The sidebar of a saved shortlink shows its QR code and a button that downloads it as `qr-<slug>.svg`.
+- The sidebar of a saved shortlink shows its QR code and buttons that download it as `qr-<slug>.svg` or `qr-<slug>.png`.
 - The form is Statamic's publish form, built from the blueprint `shortlinks::shortlink`. Users who may configure fields find it under **Fields > Blueprints > Shortlinks**, while the feature is off as well; changes made there are saved to `resources/blueprints/vendor/shortlinks/shortlink.yaml`. The feature saves only its own fields, so keep their handles.
 - The list is a Vue page, built into `features/Shortlinks/resources/dist` and published to `public/vendor/shortlinks/dist`. The control panel loads the build only while the feature is on. While it is on, `statamic:install`, which a Statamic site runs after `composer install` and `composer update`, publishes it; to publish it by hand, run `php artisan vendor:publish --tag=shortlinks --force`.
 - To change the list, edit `features/Shortlinks/resources/js` (TypeScript and Vue, entry `resources/js/cp.ts`) and rebuild as [Adding a feature](../adding-a-feature.md) describes: `nvm use`, `npm ci` and `npm run build` in the package root, and `composer test:assets` for the type check, oxlint and Prettier. Then commit `features/Shortlinks/resources/dist`.

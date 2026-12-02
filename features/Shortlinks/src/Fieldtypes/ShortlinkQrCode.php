@@ -8,8 +8,8 @@ use Override;
 use Statamic\Fields\Fieldtype;
 
 /**
- * The QR code in the sidebar of the shortlink form, with a button that downloads it.
- * The form sets its `qr_url` and `url` once the shortlink is saved.
+ * The QR code in the sidebar of the shortlink form, with buttons that download it as SVG or PNG.
+ * The form sets its `qr_url`, `qr_png_url` and `url` once the shortlink is saved.
  */
 class ShortlinkQrCode extends Fieldtype
 {

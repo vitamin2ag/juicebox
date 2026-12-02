@@ -111,15 +111,23 @@ class ShortlinkController extends CpController
         return response()->noContent();
     }
 
-    public function qr(string $slug): HttpResponse
+    /**
+     * The route allows only `svg` and `png` as the format.
+     */
+    public function qr(string $slug, string $format): HttpResponse
     {
         $this->authorize('view shortlinks');
 
-        $svg = $this->qrCode->svg($this->find($slug)->url());
+        $url = $this->find($slug)->url();
 
-        return response()->make($svg, headers: [
-            'Content-Type' => 'image/svg+xml',
-            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, "qr-{$slug}.svg"),
+        [$image, $type] = match ($format) {
+            'png' => [$this->qrCode->png($url), 'image/png'],
+            default => [$this->qrCode->svg($url), 'image/svg+xml'],
+        };
+
+        return response()->make($image, headers: [
+            'Content-Type' => $type,
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, "qr-{$slug}.{$format}"),
         ]);
     }
 
@@ -201,7 +209,8 @@ class ShortlinkController extends CpController
         $blueprint = $this->blueprint();
         $blueprint->ensureFieldHasConfig('slug', ['visibility' => 'read_only']);
         $blueprint->ensureFieldHasConfig('qr_code', [
-            'qr_url' => route('statamic.cp.shortlinks.qr', $shortlink->slug()),
+            'qr_url' => route('statamic.cp.shortlinks.qr', ['slug' => $shortlink->slug(), 'format' => 'svg']),
+            'qr_png_url' => route('statamic.cp.shortlinks.qr', ['slug' => $shortlink->slug(), 'format' => 'png']),
             'url' => $shortlink->url(),
         ]);
 

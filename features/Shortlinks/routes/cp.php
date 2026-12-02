@@ -15,7 +15,9 @@ Route::post('shortlinks/actions', [ShortlinkActionController::class, 'run'])
     ->name('shortlinks.actions.run');
 Route::post('shortlinks/actions/list', [ShortlinkActionController::class, 'bulkActions'])
     ->name('shortlinks.actions.bulk');
-Route::get('shortlinks/{slug}/qr', [ShortlinkController::class, 'qr'])->name('shortlinks.qr');
+Route::get('shortlinks/{slug}/qr/{format}', [ShortlinkController::class, 'qr'])
+    ->whereIn('format', ['svg', 'png'])
+    ->name('shortlinks.qr');
 Route::resource('shortlinks', ShortlinkController::class)
     ->except('show')
     ->parameters(['shortlinks' => 'slug']);
