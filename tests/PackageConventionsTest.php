@@ -119,20 +119,14 @@ it('documents every config key and the publish command of every feature with con
     }
 })->with('features with config');
 
-it('translates every feature with a lang folder into de, de_CH and fr with the same keys, except what Statamic ships', function (string $feature): void {
-    $german = translationKeys(__DIR__."/../features/$feature/lang/de.json");
-    $missing = fn (string $locale): array => array_values(array_diff($german, translationKeys(__DIR__."/../vendor/statamic/cms/lang/$locale.json")));
-
-    expect($german)->not->toBeEmpty()
-        ->and(translationKeys(__DIR__."/../features/$feature/lang/de_CH.json"))->toEqualCanonicalizing($missing('de_CH'))
-        ->and(translationKeys(__DIR__."/../features/$feature/lang/fr.json"))->toEqualCanonicalizing($missing('fr'));
-})->with('features with translations');
-
-it('translates only what Statamic does not ship in :dataset', function (string $feature, string $locale): void {
-    $ours = translationKeys(__DIR__."/../features/$feature/lang/$locale.json");
+it('translates every key of a feature into :dataset, except what Statamic ships there', function (string $feature, string $locale): void {
+    $keys = collect(['de', 'de_CH', 'fr'])
+        ->flatMap(fn (string $other): array => translationKeys(__DIR__."/../features/$feature/lang/$other.json"))
+        ->unique();
     $statamic = translationKeys(__DIR__."/../vendor/statamic/cms/lang/$locale.json");
 
-    expect(array_values(array_intersect($ours, $statamic)))->toBeEmpty();
+    expect($keys)->not->toBeEmpty()
+        ->and(translationKeys(__DIR__."/../features/$feature/lang/$locale.json"))->toEqualCanonicalizing($keys->diff($statamic)->values()->all());
 })->with('translated locales');
 
 it('declares what every test covers, with covers() instead of mutates()', function (): void {

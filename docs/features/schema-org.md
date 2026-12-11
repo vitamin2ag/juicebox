@@ -178,7 +178,7 @@ Assembled in this order, each cross-referenced by `@id` instead of inlined:
 2. **WebSite** — from the `general` global's `Website` section. `@id`: `{site}#website`. `publisher` references the entity.
 3. **WebPage** — derived automatically from the current entry (title, dates, `isPartOf` the WebSite). Suppressed automatically if the page's own schema class emits a type implementing `Spatie\SchemaOrg\Contracts\WebPageContract` (e.g. `ProfilePage`, `CollectionPage`).
 4. **BreadcrumbList** — derived automatically from the same URI walk `{{ nav:breadcrumbs }}` uses, so it always matches the visible trail. Off by default — see **Config** below; only enable it for a site whose templates actually render a visible breadcrumb nav, otherwise the markup won't match the page.
-5. **Page schema** — resolved from `$entry->value('json_ld_schema')`, a short class name from the `Entries` dictionary category. One class can emit several nodes (return an array from `schema()`).
+5. **Page schema** — resolved from `$entry->value('json_ld_schema')`, a short class name from the `Entries` dictionary category. One class can emit several nodes (return an array, or yield them, from `schema()`).
 
 ### Binding a schema type to an entry
 

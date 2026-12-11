@@ -112,7 +112,7 @@ class Article extends EntrySchema
   ```
 
   `Ids::forEntry($entry, 'fragment')` gives a stable per-entry `@id`.
-- `schema()` may return one node, or an array/iterable of nodes (for example Article plus a `FAQPage`). Give each node a distinct `@id`; two nodes with the same `@id` and type collapse into one.
+- `schema()` may return one node, or an array or generator of nodes (for example Article plus a `FAQPage`). Give each node a distinct `@id`; two nodes with the same `@id` and type collapse into one.
 - Follow the project's own conventions (strict types, return types, its PHPStan level); keep optional values as `?string`, not casts.
 - Read field values defensively (`is_string(...)` / `instanceof`); blueprint values are untyped.
 - Do not put a class in a subfolder other than `Entries`/`Globals`: `Entries` feeds the entry picker, `Globals` feeds the site entity picker. An abstract class is never listed, so use one for a shared base.
