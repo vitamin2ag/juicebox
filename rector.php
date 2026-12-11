@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Pest\Rector\Set\PestSetList;
 use Rector\Config\RectorConfig;
 use Rector\PostRector\Rector\NameImportingPostRector;
-use Rector\Set\ValueObject\LevelSetList;
 use Rector\Set\ValueObject\SetList;
 use Rector\ValueObject\PhpVersion;
 use RectorLaravel\Set\LaravelSetList;
@@ -17,13 +16,13 @@ return RectorConfig::configure()
         __DIR__.'/features',
         __DIR__.'/tests',
     ])
+    ->withPhpSets()
     ->withPreparedSets(
         deadCode: true,
         codeQuality: true,
         earlyReturn: true,
     )
     ->withSets([
-        LevelSetList::UP_TO_PHP_85,
         SetList::TYPE_DECLARATION,
         LaravelSetList::LARAVEL_CODE_QUALITY,
         LaravelSetList::LARAVEL_COLLECTION,
