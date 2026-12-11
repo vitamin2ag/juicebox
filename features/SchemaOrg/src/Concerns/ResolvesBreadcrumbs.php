@@ -102,8 +102,10 @@ trait ResolvesBreadcrumbs
         $cached = Blink::once('juicebox-schema-breadcrumb-crumbs:'.URL::getCurrent(), fn (): array => $this->resolveCrumbs());
 
         return collect(is_array($cached) ? $cached : [])
-            ->filter(fn (mixed $crumb): bool => is_array($crumb) && is_string($crumb['title'] ?? null) && is_string($crumb['url'] ?? null))
-            ->map(fn (array $crumb): array => ['title' => $crumb['title'], 'url' => $crumb['url']])
+            ->map(fn (mixed $crumb): ?array => is_array($crumb) && is_string($crumb['title'] ?? null) && is_string($crumb['url'] ?? null)
+                ? ['title' => $crumb['title'], 'url' => $crumb['url']]
+                : null)
+            ->filter()
             ->values();
     }
 

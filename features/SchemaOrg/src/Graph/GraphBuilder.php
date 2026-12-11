@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Vitamin2\Juicebox\Features\SchemaOrg\Graph;
 
+use Generator;
 use Spatie\SchemaOrg\BaseType;
 use Spatie\SchemaOrg\BreadcrumbList;
 use Spatie\SchemaOrg\Contracts\ThingContract;
@@ -191,7 +192,7 @@ class GraphBuilder
     }
 
     /**
-     * @param  (BaseType&ThingContract)|iterable<int, BaseType&ThingContract>  $result
+     * @param  (BaseType&ThingContract)|array<int, BaseType&ThingContract>|Generator<int, BaseType&ThingContract>  $result
      * @return list<BaseType&ThingContract>
      */
     private function nodes((BaseType&ThingContract)|iterable $result): array
