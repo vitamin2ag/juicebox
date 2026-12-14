@@ -25,7 +25,7 @@ afterEach(function (): void {
  */
 function publishedAssetLines(): string
 {
-    return "/public/vendor/redirects/\n/public/vendor/schema-org/\n";
+    return "/public/vendor/redirects/\n/public/vendor/schema-org/\n/public/vendor/search-replace/\n";
 }
 
 function runIgnorePublishedAssets(): string
@@ -58,7 +58,7 @@ it('leaves a site alone that already ignores the path, also by a broader rule', 
     File::put(base_path('.gitignore'), $contents);
 
     expect(runIgnorePublishedAssets())->toBe($contents);
-})->with(["/public/vendor/redirects/  \n/public/vendor/schema-org/\n", "/public/vendor\n"]);
+})->with(["/public/vendor/redirects/  \n/public/vendor/schema-org/\n/public/vendor/search-replace/\n", "/public/vendor\n"]);
 
 it('writes nothing when the site is no git repository', function (): void {
     File::deleteDirectory(base_path('.git'));
