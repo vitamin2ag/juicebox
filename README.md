@@ -22,6 +22,7 @@ composer dump-autoload
 
 - [AI Content](docs/features/ai-content.md): generates the content of text, textarea, Markdown and Bard fields with the Laravel AI SDK.
 - [Dead Links](docs/features/dead-links.md): checks the links in the content every night and lists the broken ones in the control panel.
+- [Email Encryption](docs/features/email-encryption.md): hides email addresses from spam bots with the `encrypt_email` modifier and a decryption script.
 - [Redirects](docs/features/redirects.md): redirects requests that would otherwise return a 404 to a new URL.
 - [Search & Replace](docs/features/search-replace.md): finds a term in the text of the content and replaces the selected matches through the scheduler.
 - [Secure Headers](docs/features/secure-headers.md): sets security headers (HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy) on every web response.
