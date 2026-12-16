@@ -2,14 +2,18 @@
 
 declare(strict_types=1);
 
+use Illuminate\Routing\Events\RouteMatched;
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider as LaravelServiceProvider;
+use Statamic\Facades\Blink;
 use Statamic\Facades\Permission;
 use Statamic\Fields\Fieldtype;
 use Statamic\Fieldtypes\Bard;
 use Statamic\Fieldtypes\Text;
 use Statamic\Fieldtypes\Textarea;
 use Statamic\Fieldtypes\Toggle;
+use Statamic\Forms\Fieldtypes\ShortAnswer;
 use Statamic\Statamic;
 use Vitamin2\Juicebox\Features\AiContent\ServiceProvider;
 use Vitamin2\Juicebox\Features\AiContent\Tests\__Fixtures__\AiContentFixtures;
@@ -132,4 +136,21 @@ it('hides the action from a user without the permission', function (): void {
     $this->actingAs(AiContentFixtures::userWith());
 
     expect(Statamic::jsonVariables(request()))->toHaveKey('juiceboxAiContent.allowed', false);
+});
+
+it('keeps the AI settings out of the form builder fields', function (): void {
+    $dispatch = fn (string $name) => event(new RouteMatched(
+        new RoutingRoute('GET', '/', [])->name($name),
+        request(),
+    ));
+
+    $dispatch('statamic.cp.forms.builder.fields.edit');
+
+    expect(new ShortAnswer()->configFields()->all()->keys()->all())->not->toContain('ai_enabled')
+        ->and(new Text()->configFields()->all()->keys()->all())->not->toContain('ai_enabled');
+
+    Blink::flush();
+    $dispatch('statamic.cp.collections.index');
+
+    expect(new Text()->configFields()->all()->keys()->all())->toContain('ai_enabled');
 });
