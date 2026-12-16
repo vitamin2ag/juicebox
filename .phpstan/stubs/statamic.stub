@@ -34,6 +34,9 @@ class Fieldtype
     /** @var Field */
     protected $field;
 
+    /** @var array<string, array<string, array<string, mixed>>> */
+    protected static $extraConfigFields = [];
+
     /** @return Fields */
     public function configFields() {}
 }

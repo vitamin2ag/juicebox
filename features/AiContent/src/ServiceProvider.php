@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Vitamin2\Juicebox\Features\AiContent;
 
+use Closure;
+use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Override;
 use Statamic\Facades\Permission;
 use Statamic\Facades\Utility;
+use Statamic\Fields\Fieldtype;
 use Statamic\Fieldtypes\Bard;
 use Statamic\Fieldtypes\Markdown;
 use Statamic\Fieldtypes\Text;
@@ -20,6 +24,12 @@ use Vitamin2\Juicebox\FeatureServiceProvider;
 
 class ServiceProvider extends FeatureServiceProvider
 {
+    /** @var list<string> */
+    private const array FIELDTYPES = [Text::class, Textarea::class, Bard::class, Markdown::class];
+
+    /** @var list<string> */
+    private const array FIELD_HANDLES = ['ai_content', 'ai_enabled', 'ai_instructions', 'ai_context', 'ai_context_fields'];
+
     #[Override]
     public function register(): void
     {
@@ -69,6 +79,39 @@ class ServiceProvider extends FeatureServiceProvider
 
     private function bootFieldSettings(): void
     {
+        $this->appendFieldSettings();
+
+        Event::listen(RouteMatched::class, function (RouteMatched $event): void {
+            $this->syncFieldSettings(str_starts_with((string) $event->route->getName(), 'statamic.cp.forms.'));
+        });
+    }
+
+    /**
+     * The form builder reads the settings of the fieldtype a form field wraps, so the settings leak into the
+     * form fields, where a form submission has nothing to generate. They go away while a form route runs.
+     */
+    private function syncFieldSettings(bool $isFormRoute): void
+    {
+        if (! $isFormRoute) {
+            $this->appendFieldSettings();
+
+            return;
+        }
+
+        $handles = array_flip(self::FIELD_HANDLES);
+        $fieldtypes = self::FIELDTYPES;
+
+        Closure::bind(static function () use ($fieldtypes, $handles): void {
+            foreach (self::$extraConfigFields as $fieldtype => $fields) {
+                if (in_array($fieldtype, $fieldtypes, true)) {
+                    self::$extraConfigFields[$fieldtype] = array_diff_key($fields, $handles);
+                }
+            }
+        }, null, Fieldtype::class)();
+    }
+
+    private function appendFieldSettings(): void
+    {
         $fields = [
             'ai_content' => [
                 'type' => 'section',
@@ -106,10 +149,9 @@ class ServiceProvider extends FeatureServiceProvider
             ],
         ];
 
-        Text::appendConfigFields($fields);
-        Textarea::appendConfigFields($fields);
-        Bard::appendConfigFields($fields);
-        Markdown::appendConfigFields($fields);
+        foreach (self::FIELDTYPES as $fieldtype) {
+            $fieldtype::appendConfigFields($fields);
+        }
     }
 
     private function bootPermissions(): void
